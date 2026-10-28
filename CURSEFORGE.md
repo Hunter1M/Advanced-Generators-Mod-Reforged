@@ -1,7 +1,7 @@
-# Advanced Generators
+# Advanced Generators Reforged
 ### Free-form multiblock power generation for Minecraft 1.21.1 - NeoForge
 
-Advanced Generators is a modular, free-form multiblock power mod. Instead of building a fixed controller-and-casing structure, you build the machine itself out of functional modules. Add turbines, fuel tanks, capacitors, valves, sensors, and upgrades in any contiguous arrangement, and the controller turns the assembly into a working power plant. Expand it, shrink it, or reconfigure it at any time - no fixed blueprint, and no separate casing block.
+Advanced Generators Reforged is a modular, free-form multiblock power mod. Instead of building a fixed controller-and-casing structure, you build the machine itself out of functional modules. Add turbines, fuel tanks, capacitors, valves, sensors, and upgrades in any contiguous arrangement, and the controller turns the assembly into a working power plant. Expand it, shrink it, or reconfigure it at any time - no fixed blueprint, and no separate casing block.
 
 This is the **Minecraft 1.21.1 / NeoForge 21.1.259+** port of bdew's Advanced Generators. **bdlib and the Scala runtime are bundled**, so there are no separate library or Scala-loader dependencies.
 
@@ -98,9 +98,9 @@ Recipes adapt to available metals, including steel, invar, electrum, signalum, e
 
 ## Fuel support
 
-Advanced Generators ships with **73 built-in fuel recipes**, loaded as datapack recipes with per-mod conditions. Supported fluids include:
+Advanced Generators Reforged ships with **73 built-in fuel recipes**, loaded as datapack recipes with per-mod conditions. Supported fluids include:
 
-- **Advanced Generators** - Syngas
+- **Advanced Generators Reforged** - Syngas
 - **BuildCraft Community Edition** - oil, heavy oil, dense oil, distilled oil, oil residue, and the full range of gaseous, light, dense, mixed-light, mixed-heavy, hot, and searing fuels (20 entries)
 - **IC2: Nostalgia** - biogas, biomass, creosote, hydrogen
 - **Mekanism** - ethene, hydrogen
@@ -216,6 +216,6 @@ The base machines and FE output work without any of these installed.
 
 Original **Advanced Generators** by **bdew**, licensed under the MIT License.
 
-Minecraft 1.21.1 / NeoForge port maintained by the Advanced Generators Reforged project. bdlib is embedded with the mod.
+Minecraft 1.21.1 / NeoForge port maintained by **Hunter1M**. bdlib is embedded with the mod.
 
-You are welcome to include Advanced Generators in modpacks.
+You are welcome to include Advanced Generators Reforged in modpacks.

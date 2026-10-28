@@ -1,11 +1,11 @@
-[![](http://cf.way2muchnoise.eu/full_advanced-generators_downloads.svg)](https://www.curseforge.com/minecraft/mc-mods/advanced-generators)
-[![](http://cf.way2muchnoise.eu/versions/advanced-generators.svg)](https://www.curseforge.com/minecraft/mc-mods/advanced-generators)
+[![](http://cf.way2muchnoise.eu/full_1770293_downloads.svg)](https://www.curseforge.com/projects/1770293)
+[![](http://cf.way2muchnoise.eu/versions/1770293.svg)](https://www.curseforge.com/projects/1770293)
 
-# Advanced Generators — NeoForge 1.21.1 port
+# Advanced Generators Reforged - NeoForge 1.21.1 port
 
 Free Form, Multi Block, Modular Power Generators.
 
-This branch is a port of Advanced Generators to **Minecraft 1.21.1 / NeoForge 21.1.259+**.
+Advanced Generators Reforged is a port of Advanced Generators to **Minecraft 1.21.1 / NeoForge 21.1.259+**, maintained by **Hunter1M**.
 
 ## Requirements
 
@@ -21,12 +21,12 @@ This branch is a port of Advanced Generators to **Minecraft 1.21.1 / NeoForge 21
   loader mod is needed.
 - **Energy outputs:**
   - FE / RF through the NeoForge Energy capability (`fe_output`)
-  - IC2: Nostalgia EU (`eu_output_lv` … `eu_output_iv`)
+  - IC2: Nostalgia EU (`eu_output_lv` ... `eu_output_iv`)
   - Mekanism Joules (`joules_output`)
   - Electrodynamics Joules (`electrodynamics_output`)
   - BuildCraft Community Edition MJ (`mj_output`)
   - Create rotation / stress units through the standalone `kinetic_converter`
-    block (FE → rotation)
+    block (FE -> rotation)
 - **Fuel configuration.** The `[Fuels]` section in
   `config/advgenerators-common.toml` lets you add fuels from any mod and tune
   existing values:
@@ -45,7 +45,8 @@ This branch is a port of Advanced Generators to **Minecraft 1.21.1 / NeoForge 21
 ./gradlew build
 ```
 
-The jar is written to `build/libs/`.
+The jar is written to `build/libs/` as
+`AdvancedGeneratorsReforged-<version>-mc<minecraft>.jar`.
 
 ## Development runs
 
@@ -57,6 +58,11 @@ The jar is written to `build/libs/`.
 
 The `runData` task writes generated blockstates and loot tables to
 `src/generated/resources`, which is included in the build.
+
+## Links
+
+- CurseForge: https://www.curseforge.com/projects/1770293
+- GitHub: https://github.com/Hunter1M/Advanced-Generators-Mod-Reforged
 
 ## Original project
 
