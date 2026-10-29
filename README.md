@@ -17,8 +17,10 @@ Advanced Generators Reforged is a port of Advanced Generators to **Minecraft 1.2
 - **bdlib is embedded.** There is no bdlib release for 1.21.1 NeoForge, so the
   bdlib sources have been merged into this mod (`net.bdew.lib`). The separate
   `bdlib` and `ScalableCatsForce` dependencies are no longer required.
-- The **Scala 2.13 runtime is bundled with Jar-in-Jar**, so no separate Scala
-  loader mod is needed.
+- The **Scala 2.13 runtime is shaded into the mod jar under a private package**
+  (`net.bdew.generators.shaded.scala`). No separate Scala loader is needed, and
+  it can coexist with Scala provider mods such as Scalable Cat's Force
+  (`kotori_scala`).
 - **Energy outputs:**
   - FE / RF through the NeoForge Energy capability (`fe_output`)
   - IC2: Nostalgia EU (`eu_output_lv` ... `eu_output_iv`)

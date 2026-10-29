@@ -3,7 +3,7 @@
 
 Advanced Generators Reforged is a modular, free-form multiblock power mod. Instead of building a fixed controller-and-casing structure, you build the machine itself out of functional modules. Add turbines, fuel tanks, capacitors, valves, sensors, and upgrades in any contiguous arrangement, and the controller turns the assembly into a working power plant. Expand it, shrink it, or reconfigure it at any time - no fixed blueprint, and no separate casing block.
 
-This is the **Minecraft 1.21.1 / NeoForge 21.1.259+** port of bdew's Advanced Generators. **bdlib and the Scala runtime are bundled**, so there are no separate library or Scala-loader dependencies.
+This is the **Minecraft 1.21.1 / NeoForge 21.1.259+** port of bdew's Advanced Generators. **bdlib and the Scala runtime are bundled**, so there are no separate library or Scala-loader dependencies. The Scala runtime is shaded under a private package, so it can coexist with Scala provider mods such as Scalable Cat's Force.
 
 ---
 
@@ -207,6 +207,7 @@ Optional integrations:
 - **BuildCraft Community Edition** - MJ output and fuel support
 - **Create** - FE-to-rotation Kinetic Converter
 - **Electrodynamics** - Joules output
+- **Scalable Cat's Force / `kotori_scala`** - compatible; the bundled Scala runtime is relocated so it does not collide with the external Scala provider
 
 The base machines and FE output work without any of these installed.
 

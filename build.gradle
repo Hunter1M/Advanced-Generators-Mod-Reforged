@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'scala'
     id 'maven-publish'
+    id 'com.gradleup.shadow' version '9.6.1'
     id 'net.neoforged.moddev' version '2.0.148'
 }
 
@@ -100,15 +101,19 @@ repositories {
 }
 
 dependencies {
-    // Scala runtime. It is embedded into the mod jar with Jar-in-Jar and also put on the
-    // classpath of the development runs (external jars are not loaded as mods before 1.21.9).
-    jarJar(implementation("org.scala-lang:scala-library:${config.scala.version}")) {
-        version {
-            strictly '[2.13,2.14)'
-            prefer config.scala.version
-        }
+    // Scala runtime. It is compiled against directly and shaded into the mod jar under
+    // a private package so it cannot clash with other Scala providers (e.g. kotori_scala).
+    implementation "org.scala-lang:scala-library:${config.scala.version}"
+
+    // Development runs use the unshaded runtime. If a Scala provider such as
+    // Scalable Cat's Force is already present in run/mods, let it provide Scala instead
+    // so the dev module layer does not end up with two scala.library modules.
+    def scalaProviderPresent = file('run/mods').listFiles()?.any {
+        it.name.startsWith('ScalableCatsForce-') && it.name.endsWith('.jar')
+    } ?: false
+    if (!scalaProviderPresent || project.hasProperty('forceScalaRuntime')) {
+        additionalRuntimeClasspath "org.scala-lang:scala-library:${config.scala.version}"
     }
-    additionalRuntimeClasspath "org.scala-lang:scala-library:${config.scala.version}"
 
     // IC2: Nostalgia API (optional at runtime)
     compileOnly "curse.maven:industrial-craft-2-nostalgia-1725644:9316825"
@@ -134,24 +139,77 @@ tasks.withType(ScalaCompile).configureEach {
     ]
 }
 
+def manifestAttributes = [
+        "Specification-Title"     : config.mod.id,
+        "Specification-Vendor"    : "Hunter1M",
+        "Specification-Version"   : "1",
+        "Implementation-Title"    : project.name,
+        "Implementation-Version"  : simpleVersion,
+        "Implementation-Vendor"   : "Hunter1M",
+        "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+]
+
 jar {
     manifest {
-        attributes([
-                "Specification-Title"     : config.mod.id,
-                "Specification-Vendor"    : "Hunter1M",
-                "Specification-Version"   : "1",
-                "Implementation-Title"    : project.name,
-                "Implementation-Version"  : simpleVersion,
-                "Implementation-Vendor"   : "Hunter1M",
-                "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
-        ])
+        attributes(manifestAttributes)
     }
+}
+
+tasks.named('shadowJar') {
+    archiveClassifier = ''
+    configurations = []
+
+    from sourceSets.main.output
+    from({
+        project.configurations.runtimeClasspath
+                .filter { it.name.startsWith("scala-library-") }
+                .collect { zipTree(it) }
+    }) {
+        exclude 'META-INF/MANIFEST.MF'
+        exclude 'META-INF/*.SF'
+        exclude 'META-INF/*.DSA'
+        exclude 'META-INF/*.RSA'
+        exclude 'LICENSE'
+        exclude 'NOTICE'
+    }
+    from({
+        project.configurations.runtimeClasspath
+                .filter { it.name.startsWith("scala-library-") }
+                .collect { zipTree(it) }
+    }) {
+        include 'LICENSE'
+        include 'NOTICE'
+        into 'META-INF/licenses/scala'
+    }
+    from('LICENSE') {
+        into 'META-INF'
+    }
+
+    relocate 'scala', 'net.bdew.generators.shaded.scala'
+    mergeServiceFiles()
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+
+    manifest {
+        attributes(manifestAttributes)
+    }
+}
+
+tasks.named('jar') {
+    enabled = false
+}
+
+tasks.named('assemble') {
+    dependsOn tasks.named('shadowJar')
+}
+
+tasks.named('build') {
+    dependsOn tasks.named('shadowJar')
 }
 
 publishing {
     publications {
         maven(MavenPublication) {
-            artifact jar
+            artifact tasks.named('shadowJar')
         }
     }
 }
