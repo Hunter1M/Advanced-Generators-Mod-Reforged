@@ -3,12 +3,13 @@ package net.bdew.generators
 import net.bdew.generators.config.Config
 import net.bdew.generators.datagen.DataGeneration
 import net.bdew.generators.integration.create.CreateIntegration
+import net.bdew.generators.integration.top.TOPIntegration
 import net.bdew.generators.network.NetworkHandler
 import net.bdew.generators.registries._
 import net.bdew.lib.BdLib
 import net.minecraft.resources.ResourceLocation
 import net.neoforged.bus.api.IEventBus
-import net.neoforged.fml.ModContainer
+import net.neoforged.fml.{ModContainer, ModList}
 import net.neoforged.fml.loading.FMLEnvironment
 import net.neoforged.neoforge.common.NeoForge
 
@@ -38,6 +39,9 @@ object Generators {
     NetworkHandler.init()
 
     modBus.addListener((event: net.neoforged.neoforge.data.event.GatherDataEvent) => DataGeneration.onGatherData(event))
+
+    if (ModList.get().isLoaded("theoneprobe"))
+      TOPIntegration.init()
 
     if (FMLEnvironment.dist.isClient) {
       ClientHandler.init(modBus)

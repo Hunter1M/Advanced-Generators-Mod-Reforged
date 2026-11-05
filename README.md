@@ -37,9 +37,11 @@ Advanced Generators Reforged is a port of Advanced Generators to **Minecraft 1.2
     entries, for example `"minecraft:lava=200"` or
     `"#c:fuel_light=3000"`.
   - Config entries override matching datapack fuel recipes.
-- **Optional integrations that are disabled:** JEI category integration and
-  Mekanism gas input. Their sources are kept in `port-disabled/`. Everything
-  else works without them.
+- **Optional recipe viewers and tooltip overlays:** JEI and EMI recipe
+  categories for turbine fuels, steam, syngas, upgrades, and heat exchanger
+  recipes; Jade and The One Probe overlays for controller and module status.
+- **Optional integration that is disabled:** Mekanism gas input. Its sources
+  are kept in `port-disabled/`.
 
 ## Building
 
@@ -65,6 +67,7 @@ The `runData` task writes generated blockstates and loot tables to
 
 - CurseForge: https://www.curseforge.com/projects/1770293
 - GitHub: https://github.com/Hunter1M/Advanced-Generators-Mod-Reforged
+- Changelog: [CHANGELOG.md](CHANGELOG.md)
 
 ## Original project
 

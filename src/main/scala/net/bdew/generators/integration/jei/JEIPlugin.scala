@@ -1,30 +1,29 @@
-package net.bdew.generators.jei
+package net.bdew.generators.integration.jei
 
 import mezz.jei.api.helpers.{IGuiHelper, IJeiHelpers}
 import mezz.jei.api.registration.{IRecipeCatalystRegistration, IRecipeCategoryRegistration, IRecipeRegistration}
 import mezz.jei.api.{IModPlugin, JeiPlugin}
 import net.bdew.generators.Generators
 import net.bdew.generators.registries.{Items, Machines}
-import net.bdew.lib.Client
-import net.bdew.lib.gui.{DrawTarget, SimpleDrawTarget}
-import net.minecraft.client.gui.Font
+import net.bdew.lib.BdLib
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.world.item.ItemStack
 
-
 @JeiPlugin
 class JEIPlugin extends IModPlugin {
-  override def getPluginUid: ResourceLocation = ResourceLocation.fromNamespaceAndPath(Generators.ModId, "jei")
+  BdLib.logInfo("JEI plugin discovered")
+  override def getPluginUid: ResourceLocation = Generators.rl("jei")
 
   override def registerCategories(registration: IRecipeCategoryRegistration): Unit = {
     JEIPlugin.helpers = registration.getJeiHelpers
+    BdLib.logInfo("JEI loaded, registering recipe categories")
     registration.addRecipeCategories(
       TurbineFuelRecipeCategory,
       TurbineSteamRecipeCategory,
       SyngasRecipeCategory,
       UpgradeRecipeCategory,
       ExchangerHeatingRecipeCategory,
-      ExchangerCoolingRecipeCategory,
+      ExchangerCoolingRecipeCategory
     )
   }
 
@@ -49,9 +48,6 @@ class JEIPlugin extends IModPlugin {
 
 object JEIPlugin {
   var helpers: IJeiHelpers = _
+
   def guiHelper: IGuiHelper = helpers.getGuiHelper
-  val drawTarget: DrawTarget = new SimpleDrawTarget {
-    override def getZLevel: Float = 0
-    override def getFontRenderer: Font = Client.fontRenderer
-  }
 }

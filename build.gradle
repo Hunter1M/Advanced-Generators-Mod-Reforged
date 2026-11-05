@@ -126,6 +126,14 @@ dependencies {
     compileOnly "dev.engine-room.flywheel:flywheel-neoforge-1.21.1:1.0.6"
     compileOnly "maven.modrinth:electrodynamics:1.21.1-1.1.1"
     compileOnly "maven.modrinth:voltaic:1.21.1-1.2.2"
+
+    // Optional recipe viewers and tooltip mods
+    // JEI is pinned by Modrinth file id; its plain version number resolves to a
+    // Forge artifact instead of the 1.21.1 NeoForge artifact.
+    compileOnly "maven.modrinth:jei:1vC6z8wV" // 19.70.0.469
+    compileOnly "maven.modrinth:emi:1.1.24+1.21.1+neoforge"
+    compileOnly "maven.modrinth:jade:15.10.6+neoforge"
+    compileOnly "maven.modrinth:the-one-probe:1.21_neo-12.0.8"
 }
 
 tasks.withType(ScalaCompile).configureEach {

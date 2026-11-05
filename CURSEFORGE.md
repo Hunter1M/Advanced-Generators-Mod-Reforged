@@ -72,6 +72,8 @@ The Kinetic Converter turns FE into Create rotation.
 
 ## Automation and control
 
+- **JEI and EMI recipe categories** - browse turbine fuels, steam power, syngas conversion, upgrade kits, and heat exchanger heating/cooling recipes directly in either recipe viewer.
+- **Jade and The One Probe overlays** - inspect controller output, fuel/steam levels, energy storage, turbine speed, heat exchange data, and module connection status while looking at a block.
 - **Redstone Control Module** - enable on signal or disable on signal, with machine-specific actions such as fuel use, steam use, energy generation, heat exchange, water heating, and syngas mixing.
 - **Sensor Module** - emits redstone based on tank fill levels, internal heat, turbine speed, power generation, and other machine conditions. Thresholds are configurable.
 - **Item Input Port / Item Output Port** - automate carbon inputs and item byproducts.
@@ -207,6 +209,10 @@ Optional integrations:
 - **BuildCraft Community Edition** - MJ output and fuel support
 - **Create** - FE-to-rotation Kinetic Converter
 - **Electrodynamics** - Joules output
+- **JEI** - recipe categories
+- **EMI** - recipe categories
+- **Jade** - block tooltip overlay
+- **The One Probe** - block tooltip overlay
 - **Scalable Cat's Force / `kotori_scala`** - compatible; the bundled Scala runtime is relocated so it does not collide with the external Scala provider
 
 The base machines and FE output work without any of these installed.
@@ -218,5 +224,7 @@ The base machines and FE output work without any of these installed.
 Original **Advanced Generators** by **bdew**, licensed under the MIT License.
 
 Minecraft 1.21.1 / NeoForge port maintained by **Hunter1M**. bdlib is embedded with the mod.
+
+CurseForge project ID: **1770293**.
 
 You are welcome to include Advanced Generators Reforged in modpacks.
