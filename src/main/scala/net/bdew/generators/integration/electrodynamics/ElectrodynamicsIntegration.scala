@@ -13,6 +13,7 @@ object ElectrodynamicsIntegration {
       try {
         Class.forName("electrodynamics.prefab.utilities.ElectricityUtils")
         Class.forName("voltaic.registers.VoltaicCapabilities")
+        Class.forName("voltaic.prefab.utilities.object.TransferPack")
         log.info("Electrodynamics loaded, activating Joules integration")
         true
       } catch {

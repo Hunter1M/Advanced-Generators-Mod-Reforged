@@ -36,7 +36,11 @@ class TileItemOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockStat
   override def itemHandler(side: Direction): IItemHandler = itemHandlers.get(side)
 
   def getTargetItemHandler(d: Direction): Option[IItemHandler] = {
-    Option(getLevel.getCapability(Capabilities.ItemHandler.BLOCK, getBlockPos.offset(d.getNormal), d.getOpposite))
+    val target = getBlockPos.offset(d.getNormal)
+    List(
+      Option(getLevel.getCapability(Capabilities.ItemHandler.BLOCK, target, d.getOpposite)),
+      Option(getLevel.getCapability(Capabilities.ItemHandler.BLOCK, target, null))
+    ).flatten.headOption
   }
 
   override def canConnectToFace(d: Direction): Boolean =

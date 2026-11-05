@@ -19,8 +19,8 @@ class ConfigExchanger(spec: ModConfigSpec.Builder) extends MultiblockMachineConf
     Modules.control -> 10,
   )
 
-  val internalTankCapacity: () => Int = intVal(spec, "InternalTankCapacity", null, 16000)
-  val maxHeat: () => Double = doubleVal(spec, "MaxHeat", "Should be > StartHeating + (max HeatTransfer), otherwise weirdness will ensue", 1000)
-  val startHeating: () => Double = doubleVal(spec, "StartHeating", "Start heating above this temperature", 150)
-  val heatDecay: () => Double = doubleVal(spec, "HeatDecay", "Decay per tick", 0.05)
+  val internalTankCapacity: () => Int = intVal(spec, "InternalTankCapacity", null, 16000, 1)
+  val maxHeat: () => Double = doubleVal(spec, "MaxHeat", "Should be > StartHeating + (max HeatTransfer), otherwise weirdness will ensue", 1000, 1D)
+  val startHeating: () => Double = doubleVal(spec, "StartHeating", "Start heating above this temperature", 150, 0D)
+  val heatDecay: () => Double = doubleVal(spec, "HeatDecay", "Decay per tick", 0.05, 0D, 1D)
 }

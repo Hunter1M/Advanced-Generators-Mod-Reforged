@@ -38,9 +38,9 @@ class ConfigSteamTurbine(spec: ModConfigSpec.Builder) extends MultiblockMachineC
 
   spec.pop()
 
-  val maxRPM: () => Double = doubleVal(spec, "MaxRPM", "Maximum rotation speed", 5000)
+  val maxRPM: () => Double = doubleVal(spec, "MaxRPM", "Maximum rotation speed", 5000, 1D)
 
-  val steamEnergyDensity: () => Double = doubleVal(spec, "SteamEnergyDensity", "FE/mB", 2)
+  val steamEnergyDensity: () => Double = doubleVal(spec, "SteamEnergyDensity", "FE/mB", 2, 0.0001D)
 
   val internalSteamCapacity: () => Int =
     intVal(spec, "InternalSteamCapacity", "Internal steam capacity (mB)", 16000, 1)

@@ -6,7 +6,7 @@ import net.bdew.lib.data.base.{TileDataSlotsTicking, UpdateKind}
 import net.bdew.lib.multiblock.block.BlockModule
 import net.bdew.lib.multiblock.data.DataSlotPosSet
 import net.bdew.lib.multiblock.{ModuleType, MultiblockMachineConfig, ResourceProvider, Tools}
-import net.minecraft.core.BlockPos
+import net.minecraft.core.{BlockPos, Direction}
 import net.minecraft.world.entity.player.Player
 
 import scala.reflect.ClassTag
@@ -61,6 +61,14 @@ trait TileController extends TileDataSlotsTicking {
       BdLib.logWarn("Block at %s is not a valid module, removing from machine %s at %s", x, this.getClass.getSimpleName, getBlockPos)
       modules.remove(x)
     })
+    // A module can load before the controller's chunk (or be placed while the
+    // controller chunk is unloaded). Give adjacent modules a chance to attach
+    // before pruning the module set.
+    if (acceptNewModules) {
+      Direction.values().foreach { dir =>
+        getLevel.getTileSafe[TileModule](getBlockPos.offset(dir.getNormal)).foreach(_.tryConnect())
+      }
+    }
     val reachable = Tools.findReachableModules(getLevel, getBlockPos)
     // A controller can be replaced without its modules being broken; re-adopt
     // modules that still point at this controller position.

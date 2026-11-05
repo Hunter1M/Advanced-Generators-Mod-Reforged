@@ -22,5 +22,5 @@ abstract class SlotSet(val outputConfigId: String) {
   @OnlyIn(Dist.CLIENT)
   def textures: Map[Slot, Texture]
 
-  def get(id: String): Slot = slotMap(id)
+  def get(id: String): Slot = slotMap.getOrElse(id, default)
 }

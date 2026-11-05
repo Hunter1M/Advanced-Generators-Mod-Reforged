@@ -67,8 +67,8 @@ class DataSlotResource(val name: String, val parent: DataSlotContainer, initCapa
     else
       None
 
-    if (sendCapacityOnUpdateKind.contains(kind))
-      tag.getInt("capacity")
+    if (sendCapacityOnUpdateKind.contains(kind) && tag.contains("capacity"))
+      capacity = tag.getInt("capacity")
   }
 
   override def save(t: CompoundTag, kind: UpdateKind.Value): Unit = {

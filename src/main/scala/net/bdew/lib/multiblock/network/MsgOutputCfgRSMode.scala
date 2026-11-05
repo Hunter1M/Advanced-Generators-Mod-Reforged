@@ -12,5 +12,5 @@ object CodecOutputCfgRSMode extends MultiblockNetHandler.Codec[MsgOutputCfgRSMod
   }
 
   override def decodeMsg(p: FriendlyByteBuf): MsgOutputCfgRSMode =
-    MsgOutputCfgRSMode(p.readVarInt(), RSMode(p.readByte()))
+    MsgOutputCfgRSMode(p.readVarInt(), RSMode.fromId(p.readByte()))
 }

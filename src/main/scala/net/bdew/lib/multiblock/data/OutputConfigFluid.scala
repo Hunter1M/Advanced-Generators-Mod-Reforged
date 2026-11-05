@@ -25,7 +25,7 @@ class OutputConfigFluid extends OutputConfig with OutputConfigRSControllable {
   def read(t: CompoundTag): Unit = {
     values.clear()
     values ++= t.getListVals[Double]("values")
-    rsMode = RSMode(t.getInt("rsMode"))
+    rsMode = RSMode.fromId(t.getInt("rsMode"))
   }
 
   def write(t: CompoundTag): Unit = {

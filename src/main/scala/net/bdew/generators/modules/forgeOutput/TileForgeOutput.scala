@@ -25,15 +25,33 @@ class TileForgeOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockSta
 
   val outputTracker: TileOutputTracker[OutputConfigPower] = new TileOutputTracker(this, _.updateAvg(_))
 
+  def powerSourceForSide(side: Direction): Option[IEnergyStorage] =
+    getCore.flatMap(core =>
+      getCfg(side) match {
+        // Before the output face is registered, allow the capability so a
+        // neighbouring cable can discover this block. Once a face config
+        // exists, respect its redstone state.
+        case Some(cfg) if !checkCanOutput(cfg) => None
+        case _ => Some(core.powerOutput)
+      }
+    )
+
   val powerHandlers = new SidedCapHandler[IEnergyStorage](side => new EnergyDrainMonitor(
-    new EnergyHandlerOptional(() => getCore.map(_.powerOutput)),
+    new EnergyHandlerOptional(() => powerSourceForSide(side)),
     x => outputTracker.track(side, x.toFloat)
   ), allowNull = false)
 
   override def energyHandler(side: Direction): IEnergyStorage = powerHandlers.get(side)
 
   def getTargetPowerHandler(d: Direction): Option[IEnergyStorage] = {
-    Option(getLevel.getCapability(Capabilities.EnergyStorage.BLOCK, getBlockPos.offset(d.getNormal), d.getOpposite))
+    val target = getBlockPos.offset(d.getNormal)
+    // Most NeoForge energy blocks are side-aware, but several cable/machine
+    // implementations only expose an unsided handler. Try the touched face
+    // first, then fall back to the unsided capability.
+    List(
+      Option(getLevel.getCapability(Capabilities.EnergyStorage.BLOCK, target, d.getOpposite)),
+      Option(getLevel.getCapability(Capabilities.EnergyStorage.BLOCK, target, null))
+    ).flatten.headOption
   }
 
   override def canConnectToFace(d: Direction): Boolean =

@@ -1,7 +1,6 @@
 package net.bdew.generators.datagen
 
 import net.bdew.generators.Generators
-import net.bdew.generators.integration.create.BlockKineticConverter
 import net.bdew.generators.modules.control.BlockControl
 import net.bdew.generators.registries.Blocks
 import net.bdew.lib.datagen.BlockStateGenerator
@@ -48,7 +47,7 @@ class BlockStates(gen: PackOutput, efh: ExistingFileHelper) extends BlockStateGe
             builder.build()
           })
         makeBlockItem(block, modelOff)
-      case block: BlockKineticConverter =>
+      case block if BuiltInRegistries.BLOCK.getKey(block).getPath == "kinetic_converter" =>
         val model = uncheckedModel("block/kinetic_converter")
         getVariantBuilder(block)
           .forAllStates(state => {

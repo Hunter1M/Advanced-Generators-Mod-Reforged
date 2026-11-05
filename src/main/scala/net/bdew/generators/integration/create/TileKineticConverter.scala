@@ -49,12 +49,24 @@ class TileKineticConverter(teType: BlockEntityType[_], pos: BlockPos, state: Blo
     super.write(tag, registries, clientPacket)
     tag.putBoolean("ag_powered", powered)
     tag.putBoolean("ag_started", started)
+    if (!clientPacket)
+      tag.putInt("ag_buffer", buffer.getEnergyStored)
   }
 
   override protected def read(tag: CompoundTag, registries: HolderLookup.Provider, clientPacket: Boolean): Unit = {
     super.read(tag, registries, clientPacket)
     powered = tag.getBoolean("ag_powered")
     started = tag.getBoolean("ag_started")
+    if (!clientPacket && tag.contains("ag_buffer")) {
+      // EnergyStorage.receiveEnergy respects maxReceive, which is intentionally
+      // smaller than the buffer, so restore the saved amount in chunks.
+      var remaining = tag.getInt("ag_buffer")
+      while (remaining > 0) {
+        val moved = buffer.receiveEnergy(remaining, false)
+        if (moved <= 0) remaining = 0
+        else remaining -= moved
+      }
+    }
   }
 
   override def tick(): Unit = {

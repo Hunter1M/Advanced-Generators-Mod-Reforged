@@ -17,6 +17,9 @@ object CreateIntegration {
     if (ModList.get().isLoaded("create")) {
       try {
         Class.forName("com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity")
+        Class.forName("com.simibubi.create.content.kinetics.base.KineticBlock")
+        Class.forName("com.simibubi.create.content.kinetics.base.KineticBlockEntity")
+        Class.forName("com.simibubi.create.content.equipment.wrench.IWrenchable")
         log.info("Create loaded, activating SU integration")
         true
       } catch {

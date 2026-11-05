@@ -79,7 +79,7 @@ trait HasTETickingBoth[T <: BlockEntity with TileTickingClient with TileTickingS
   }
 
   private lazy val serverTicker = new BlockEntityTicker[T] {
-    override def tick(world: Level, pos: BlockPos, state: BlockState, entity: T): Unit = entity.clientTick.trigger()
+    override def tick(world: Level, pos: BlockPos, state: BlockState, entity: T): Unit = entity.serverTick.trigger()
   }
 
   override def getTicker[E <: BlockEntity](world: Level, state: BlockState, et: BlockEntityType[E]): BlockEntityTicker[E] =

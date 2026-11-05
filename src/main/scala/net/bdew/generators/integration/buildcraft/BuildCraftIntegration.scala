@@ -12,6 +12,7 @@ object BuildCraftIntegration {
     if (ModList.get().isLoaded("buildcraftenergy")) {
       try {
         Class.forName("buildcraft.lib.internal.mj.MjCapabilities")
+        Class.forName("buildcraft.lib.internal.mj.IMjReceiver")
         log.info("BuildCraft Energy loaded, activating MJ integration")
         true
       } catch {

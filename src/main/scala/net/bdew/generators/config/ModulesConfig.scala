@@ -8,7 +8,7 @@ import net.bdew.lib.config.ConfigSection
 import net.neoforged.neoforge.common.ModConfigSpec
 
 class ModulesConfig(spec: ModConfigSpec.Builder) {
-  val fuelTank: ConfigFuelTank = ConfigSection(spec, "FuelTank", new ConfigFuelTank(spec, 16000))
+  val fuelTank: ConfigFuelTank = ConfigSection(spec, "FuelTank", new ConfigFuelTank(spec, 16000, 1))
 
   val heatExchanger: ConfigExchanger = ConfigSection(spec, "HeatExchanger", new ConfigExchanger(spec, 16))
 

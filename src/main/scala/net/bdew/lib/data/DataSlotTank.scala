@@ -24,7 +24,7 @@ abstract class DataSlotTankBase(sz: Int) extends FluidTank(sz) with IFluidTank w
     setFluid(FluidStack.EMPTY)
     val tag = t.getCompound(name)
     setFluid(net.bdew.lib.nbt.converters.TFluidStack.decode(tag.getCompound("Fluid")).getOrElse(FluidStack.EMPTY))
-    if (sendCapacityOnUpdateKind.contains(k))
+    if (sendCapacityOnUpdateKind.contains(k) && tag.contains("size"))
       setCapacity(tag.getInt("size"))
   }
 

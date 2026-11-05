@@ -12,6 +12,7 @@ object MekanismIntegration {
     if (ModList.get().isLoaded("mekanism")) {
       try {
         Class.forName("mekanism.api.energy.IStrictEnergyHandler")
+        Class.forName("mekanism.common.capabilities.Capabilities")
         log.info("Mekanism loaded, activating Joules integration")
         true
       } catch {

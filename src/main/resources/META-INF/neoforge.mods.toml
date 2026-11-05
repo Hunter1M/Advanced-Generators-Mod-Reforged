@@ -29,4 +29,49 @@ versionRange = "[1.21.1,1.22)"
 ordering = "NONE"
 side = "BOTH"
 
+# Optional integrations. These are not required to load, but declaring them
+# lets NeoForge order the integrations after their host mods and makes the
+# relationships visible to modpack tools.
+[[dependencies.advgenerators]]
+modId = "ic2"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.advgenerators]]
+modId = "mekanism"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.advgenerators]]
+modId = "buildcraftenergy"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.advgenerators]]
+modId = "create"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.advgenerators]]
+modId = "electrodynamics"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.advgenerators]]
+modId = "voltaic"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
 

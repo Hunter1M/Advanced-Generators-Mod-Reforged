@@ -26,8 +26,13 @@ class TileMjOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockState)
 
   val outputTracker: TileOutputTracker[OutputConfigPower] = new TileOutputTracker(this, _.updateAvg(_))
 
-  def getTargetMjReceiver(d: Direction): Option[IMjReceiver] =
-    Option(getLevel.getCapability(MjCapabilities.CAP_RECEIVER, getBlockPos.offset(d.getNormal), d.getOpposite))
+  def getTargetMjReceiver(d: Direction): Option[IMjReceiver] = {
+    val target = getBlockPos.offset(d.getNormal)
+    List(
+      Option(getLevel.getCapability(MjCapabilities.CAP_RECEIVER, target, d.getOpposite)),
+      Option(getLevel.getCapability(MjCapabilities.CAP_RECEIVER, target, null))
+    ).flatten.headOption
+  }
 
   override def canConnectToFace(d: Direction): Boolean =
     forcedSides(d) || getTargetMjReceiver(d).isDefined

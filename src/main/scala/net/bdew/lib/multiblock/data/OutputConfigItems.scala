@@ -9,7 +9,7 @@ class OutputConfigItems extends OutputConfig with OutputConfigRSControllable {
   var rsMode: RSMode.Value = RSMode.ALWAYS
 
   def read(t: CompoundTag): Unit = {
-    rsMode = RSMode(t.getInt("rsMode"))
+    rsMode = RSMode.fromId(t.getInt("rsMode"))
   }
 
   def write(t: CompoundTag): Unit = {

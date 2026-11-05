@@ -54,7 +54,7 @@ case class DataSlotPower(name: String, parent: DataSlotContainer) extends DataSl
     if (t.contains(name, Tag.TAG_COMPOUND)) {
       val tag = t.getCompound(name)
       stored = tag.getFloat("stored")
-      if (kind == UpdateKind.GUI)
+      if (kind == UpdateKind.GUI && tag.contains("capacity"))
         capacity = tag.getFloat("capacity")
     }
   }

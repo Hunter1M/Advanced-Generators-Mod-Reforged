@@ -43,7 +43,11 @@ class TileFluidOutputSelect(teType: BlockEntityType[_], pos: BlockPos, state: Bl
   override def fluidHandler(side: Direction): IFluidHandler = fluidHandlers.get(side)
 
   def getTargetFluidHandler(d: Direction): Option[IFluidHandler] = {
-    Option(getLevel.getCapability(Capabilities.FluidHandler.BLOCK, getBlockPos.offset(d.getNormal), d.getOpposite))
+    val target = getBlockPos.offset(d.getNormal)
+    List(
+      Option(getLevel.getCapability(Capabilities.FluidHandler.BLOCK, target, d.getOpposite)),
+      Option(getLevel.getCapability(Capabilities.FluidHandler.BLOCK, target, null))
+    ).flatten.headOption
   }
 
   override def canConnectToFace(d: Direction): Boolean =

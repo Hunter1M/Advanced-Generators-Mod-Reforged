@@ -12,6 +12,8 @@ object IC2CIntegration {
     if (ModList.get().isLoaded("ic2")) {
       try {
         Class.forName("ic2.api.energy.EnergyNet")
+        Class.forName("ic2.api.energy.tile.IEnergySource")
+        Class.forName("ic2.api.energy.tile.IEnergyAcceptor")
         log.info("IC2 loaded, activating integration")
         true
       } catch {

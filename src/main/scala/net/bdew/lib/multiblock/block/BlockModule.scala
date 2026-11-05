@@ -22,7 +22,8 @@ abstract class BlockModule[T <: TileModule](props: BlockBehaviour.Properties, va
 
   override def setPlacedBy(world: Level, pos: BlockPos, state: BlockState, placer: LivingEntity, stack: ItemStack): Unit = {
     super.setPlacedBy(world, pos, state, placer, stack)
-    getTE(world, pos).tryConnect()
+    if (!world.isClientSide)
+      getTE(world, pos).tryConnect()
   }
 
   override def getStateForPlacement(ctx: BlockPlaceContext): BlockState = {
@@ -33,11 +34,12 @@ abstract class BlockModule[T <: TileModule](props: BlockBehaviour.Properties, va
   }
 
   override def neighborChanged(state: BlockState, world: Level, pos: BlockPos, block: Block, fromPos: BlockPos, moving: Boolean): Unit = {
-    getTE(world, pos).tryConnect()
+    if (!world.isClientSide)
+      getTE(world, pos).tryConnect()
   }
 
   override def onRemove(state: BlockState, world: Level, pos: BlockPos, newState: BlockState, moving: Boolean): Unit = {
-    if (!newState.is(this))
+    if (!world.isClientSide && !newState.is(this))
       getTE(world, pos).onBreak()
     super.onRemove(state, world, pos, newState, moving)
   }

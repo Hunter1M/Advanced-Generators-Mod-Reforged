@@ -17,7 +17,7 @@ class OutputConfigPower(var unit: String = "fe") extends OutputConfig with Outpu
 
   def read(t: CompoundTag): Unit = {
     avg = t.getDouble("avg")
-    rsMode = RSMode(t.getInt("rsMode"))
+    rsMode = RSMode.fromId(t.getInt("rsMode"))
     unit = t.getString("unit")
   }
 
