@@ -1,0 +1,8 @@
+{
+  "parent": "advgenerators:block/kinetic_converter",
+  "textures": {
+    "particle": "advgenerators:block/kineticconverter/tier4/side",
+    "side": "advgenerators:block/kineticconverter/tier4/side",
+    "end": "advgenerators:block/kineticconverter/tier4/end"
+  }
+}

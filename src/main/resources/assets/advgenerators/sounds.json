@@ -1,0 +1,11 @@
+{
+  "generator": {
+    "subtitle": "advgenerators.subtitle.generator",
+    "sounds": [
+      {
+        "name": "advgenerators:generator",
+        "stream": true
+      }
+    ]
+  }
+}

@@ -22,7 +22,8 @@ object SensorGeneration extends CastSensor[TileFuelTurbineController] with Icons
 
   override def getResultTyped(param: GenericSensorParameter, te: TileFuelTurbineController): Boolean = param match {
     case x: GenerationParameter =>
-      x.test(te.outputAverage.average / te.maxFEPerTick)
+      val ratio = if (te.maxFEPerTick > 0F) te.outputAverage.average / te.maxFEPerTick else 0D
+      x.test(ratio)
     case _ => false
   }
 

@@ -19,5 +19,5 @@ import scala.jdk.CollectionConverters._
  */
 class BakedModelAdditionalFaceQuads(base: BakedModel, add: Map[Direction, List[BakedQuad]]) extends BakedModelProxy(base) {
   override def getQuads(state: BlockState, side: Direction, rand: RandomSource, data: ModelData, renderType: RenderType): util.List[BakedQuad] =
-    (super.getQuads(state, side, rand, data, renderType).asScala ++ add(side)).asJava
+    (super.getQuads(state, side, rand, data, renderType).asScala ++ add.getOrElse(side, Nil)).asJava
 }

@@ -15,7 +15,7 @@ trait BreakBroadcastingBlock extends Block {
   this: HasTE[_ <: BreakListeningTile] =>
 
   override def onRemove(state: BlockState, world: Level, pos: BlockPos, newState: BlockState, moving: Boolean): Unit = {
-    if (!world.isClientSide) {
+    if (!world.isClientSide && !newState.is(this)) {
       getTE(world, pos).onBlockBroken()
     }
     super.onRemove(state, world, pos, newState, moving)

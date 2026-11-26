@@ -44,11 +44,20 @@ case class DataSlotMovingAverage(name: String, parent: DataSlotContainer, size: 
     } else {
       values.clear()
       if (t.contains(name)) {
-        val i = new DataInputStream(new ByteArrayInputStream(t.getByteArray(name)))
-        val len = i.readByte()
-        values ++= (for (_ <- 0 until Math.min(len, size)) yield i.readDouble())
-        i.close()
+        val bytes = t.getByteArray(name)
+        if (bytes.nonEmpty) {
+          val i = new DataInputStream(new ByteArrayInputStream(bytes))
+          try {
+            val len = i.readByte() & 0xFF
+            val available = (bytes.length - 1) / 8
+            val count = Math.min(Math.min(len, size), available)
+            values ++= (for (_ <- 0 until count) yield i.readDouble())
+          } finally {
+            i.close()
+          }
+        }
       }
+      average = if (values.nonEmpty) values.sum / values.length else 0D
     }
   }
 }

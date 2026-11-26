@@ -18,7 +18,7 @@ object Misc {
   def max[T: Ordering](values: T*): T = values.max
 
   def clamp[T](value: T, min: T, max: T)(implicit o: Ordering[T]): T =
-    if (o.gt(value, max)) max else if (o.lt(value, min)) min else value
+    if (o.lt(max, min)) min else if (o.gt(value, max)) max else if (o.lt(value, min)) min else value
 
   // Easy replacement for various "if(foo.isInstanceOf[Bar]) foo.asInstanceOf[Bar]" constructs
   def asInstanceOpt[T](v: Any, cls: Class[T]): Option[T] =

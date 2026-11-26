@@ -41,7 +41,7 @@ object ExchangerCoolingRecipeCategory extends IRecipeCategory[ExchangerRecipeCoo
   override def draw(recipe: ExchangerRecipeCooling, recipeSlotsView: IRecipeSlotsView, guiGraphics: GuiGraphics, mouseX: Double, mouseY: Double): Unit = {
     if (recipe.inPerHU > 0)
       guiGraphics.drawString(net.bdew.lib.Client.fontRenderer,
-        Text.amount(1000 / recipe.inPerHU, "hu"), 30, 50, 0x404040, false)
+        Text.amount(ExchangerJei.inputAmount(recipe.input) / recipe.inPerHU, "hu"), 30, 50, 0x404040, false)
   }
 
   override def getTooltipStrings(recipe: ExchangerRecipeCooling, recipeSlotsView: IRecipeSlotsView, mouseX: Double, mouseY: Double): util.List[Component] =

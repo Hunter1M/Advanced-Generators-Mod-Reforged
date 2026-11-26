@@ -57,14 +57,21 @@ object EMIPlugin {
       Some(EmiSlot(EmiStack.of(new ItemStack(item, Math.max(1, Math.round(amount).toInt))), x, y))
   }
 
+  private def exchangerInputAmount(input: MixedIngredient): Double = input match {
+    case _: MixedIngredient.Fluid => 1000D
+    case _: MixedIngredient.Item => 1D
+  }
+
   private def exchangerAmount(recipe: ExchangerRecipe): Double = {
     if (recipe.inPerHU <= 0) return 0
-    val input = recipe.input match {
-      case _: MixedIngredient.Fluid => 1000D
-      case _: MixedIngredient.Item => 1D
-    }
-    input / recipe.inPerHU * recipe.outPerHU
+    exchangerInputAmount(recipe.input) / recipe.inPerHU * recipe.outPerHU
   }
+
+  private def exchangerHuText(recipe: ExchangerRecipe): List[EmiText] =
+    if (recipe.inPerHU > 0)
+      List(EmiText(Text.amount(exchangerInputAmount(recipe.input) / recipe.inPerHU, "hu"), 30, 50))
+    else
+      Nil
 
   private def addFuelRecipes(registry: EmiRegistry): Unit = {
     val manager = registry.getRecipeManager
@@ -137,7 +144,7 @@ object EMIPlugin {
           exchangerHeatingCategory,
           Generators.rl(s"emi/exchanger_heating/$index"),
           inputs, outputs,
-          List(EmiText(Text.amount(1000 / recipe.inPerHU, "hu"), 30, 50)),
+          exchangerHuText(recipe),
           List(exchangerIcon.asInstanceOf[EmiIngredient])
         ))
     }
@@ -149,7 +156,7 @@ object EMIPlugin {
           exchangerCoolingCategory,
           Generators.rl(s"emi/exchanger_cooling/$index"),
           inputs, outputs,
-          List(EmiText(Text.amount(1000 / recipe.inPerHU, "hu"), 30, 50)),
+          exchangerHuText(recipe),
           List(exchangerIcon.asInstanceOf[EmiIngredient])
         ))
     }

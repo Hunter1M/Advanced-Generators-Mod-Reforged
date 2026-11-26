@@ -10,7 +10,7 @@ class RestrictedItemHandler(val base: IItemHandler, canInsert: (Int, ItemStack) 
     if (canInsert(slot, stack))
       super.insertItem(slot, stack, simulate)
     else
-      ItemStack.EMPTY
+      stack
 
   override def extractItem(slot: Int, amount: Int, simulate: Boolean): ItemStack =
     if (canExtract(slot))

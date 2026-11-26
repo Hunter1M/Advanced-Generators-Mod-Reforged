@@ -9,6 +9,7 @@ import net.bdew.lib.recipes.RecipeReloadListener
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.neoforge.common.NeoForge
 import net.neoforged.neoforge.event.{AddReloadListenerEvent, RegisterCommandsEvent, TagsUpdatedEvent}
+import net.neoforged.neoforge.event.server.ServerStoppedEvent
 import org.apache.logging.log4j.{LogManager, Logger}
 
 object BdLib {
@@ -31,6 +32,7 @@ object BdLib {
     NeoForge.EVENT_BUS.addListener((event: RegisterCommandsEvent) => registerCommands(event))
     NeoForge.EVENT_BUS.addListener((event: AddReloadListenerEvent) => RecipeReloadListener.addReloadListener(event))
     NeoForge.EVENT_BUS.addListener((event: TagsUpdatedEvent) => RecipeReloadListener.tagsUpdated(event))
+    NeoForge.EVENT_BUS.addListener((_: ServerStoppedEvent) => RecipeReloadListener.serverStopped())
 
     bus.addListener((event: net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent) => NetChannel.registerAll(event))
     bus.addListener((event: net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent) => net.bdew.lib.capabilities.CapabilityRegistry.registerCapabilities(event))

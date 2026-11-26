@@ -35,6 +35,6 @@ class OutputConfigFluid extends OutputConfig with OutputConfigRSControllable {
 
   def handleConfigPacket(m: MsgOutputCfg): Unit = m match {
     case MsgOutputCfgRSMode(_, r) => rsMode = r
-    case _ => sys.error("Invalid output config packet %s to config %s".format(m, this))
+    case _ => net.bdew.lib.BdLib.logWarn("Ignoring invalid output config packet %s to config %s", m, this)
   }
 }

@@ -64,10 +64,6 @@ trait SimpleDrawTarget extends DrawTarget {
   }
 
   override def drawItem(graphics: GuiGraphics, item: ItemStack, p: Point): Unit = {
-    val stack = RenderSystem.getModelViewStack
-    stack.pushMatrix()
-    stack.mul(graphics.pose().last().pose())
     graphics.renderItem(item, p.x.toInt, p.y.toInt)
-    stack.popMatrix()
   }
 }

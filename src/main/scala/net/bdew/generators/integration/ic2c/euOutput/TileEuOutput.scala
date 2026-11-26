@@ -9,7 +9,7 @@ import net.bdew.generators.registries.Modules
 import net.bdew.lib.multiblock.ModuleType
 import net.bdew.lib.multiblock.data.OutputConfigPower
 import net.bdew.lib.multiblock.interact.CIPowerOutput
-import net.bdew.lib.multiblock.tile.{RSControllableOutput, TileOutput, TileOutputTracker}
+import net.bdew.lib.multiblock.tile.{RSControllableOutput, TileController, TileOutput, TileOutputTracker}
 import net.minecraft.core.{BlockPos, Direction}
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraft.world.level.block.state.BlockState
@@ -68,9 +68,26 @@ class TileEuOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockState,
     Math.min(out.getOrElse(0D), tier.maxPower)
   }
 
+  private def refreshNetwork(): Unit = {
+    if (addedToNetwork && getLevel != null && !getLevel.isClientSide) {
+      EnergyNet.instance.removeTile(this)
+      EnergyNet.instance.addBlockEntityTile(this)
+    }
+  }
+
+  override def connect(target: TileController): Unit = {
+    super.connect(target)
+    refreshNetwork()
+  }
+
+  override def coreRemoved(): Unit = {
+    super.coreRemoved()
+    refreshNetwork()
+  }
+
   override def drawEnergy(amount: Double): Unit = {
     if (ratio > 0)
-      getCore.foreach(c => c.power.extract((amount / ratio).toFloat, false))
+      getCore.foreach(c => c.power.extract(amount / ratio, false))
     outputTracker.track(facing, amount.toFloat)
   }
 
@@ -82,10 +99,7 @@ class TileEuOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockState,
 
   def facingChanged(): Unit = {
     doRescanFaces()
-    if (addedToNetwork) {
-      EnergyNet.instance.removeTile(this)
-      EnergyNet.instance.addBlockEntityTile(this)
-    }
+    refreshNetwork()
   }
 
   override def doOutput(face: Direction, cfg: OutputConfigPower): Unit = {}

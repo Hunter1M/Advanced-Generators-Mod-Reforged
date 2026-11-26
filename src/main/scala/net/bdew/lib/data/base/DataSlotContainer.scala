@@ -55,7 +55,7 @@ trait DataSlotContainer {
   def doLoad(kind: UpdateKind.Value, t: CompoundTag): Unit = {
     if (kind == UpdateKind.GUI) {
       val ts = t.getLong("BDLib_TS")
-      if (ts > lastGuiPacket) {
+      if (ts >= lastGuiPacket) {
         lastGuiPacket = ts
       } else {
         return

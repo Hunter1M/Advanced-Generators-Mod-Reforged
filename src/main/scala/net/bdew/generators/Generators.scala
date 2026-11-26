@@ -36,6 +36,7 @@ object Generators {
     }
     Recipes.init()
     Containers.init()
+    Sounds.init()
     NetworkHandler.init()
 
     modBus.addListener((event: net.neoforged.neoforge.data.event.GatherDataEvent) => DataGeneration.onGatherData(event))

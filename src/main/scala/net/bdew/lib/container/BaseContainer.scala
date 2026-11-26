@@ -13,11 +13,14 @@ abstract class BaseContainer(te: Container, containerType: MenuType[_], id: Int)
   override def quickMoveStack(player: Player, slotNum: Int): ItemStack = {
     val sourceSlot = getSlot(slotNum)
     var sourceStack = sourceSlot.getItem
+    if (sourceStack.isEmpty || !sourceSlot.mayPickup(player))
+      return ItemStack.EMPTY
 
-    if (getSlot(slotNum).container == player.getInventory) {
+    if (sourceSlot.container == player.getInventory) {
       for (target <- slots.asScala if !sourceStack.isEmpty && target.isActive && !sourceSlot.isSameInventory(target) && target.mayPlace(sourceStack) && ItemStack.isSameItemSameComponents(sourceStack, target.getItem)) {
         val targetStack = target.getItem
-        val toAdd = Misc.min(target.getMaxStackSize - targetStack.getCount, target.container.getMaxStackSize - targetStack.getCount, sourceStack.getCount)
+        val maxStack = Math.min(target.getMaxStackSize(sourceStack), target.container.getMaxStackSize)
+        val toAdd = Misc.min(maxStack - targetStack.getCount, sourceStack.getCount)
         if (toAdd > 0) {
           targetStack.grow(toAdd)
           sourceStack.shrink(toAdd)
@@ -25,7 +28,8 @@ abstract class BaseContainer(te: Container, containerType: MenuType[_], id: Int)
         }
       }
       for (target <- slots.asScala if !sourceStack.isEmpty && target.isActive && !sourceSlot.isSameInventory(target) && target.mayPlace(sourceStack) && target.getItem.isEmpty) {
-        val toAdd = Misc.min(target.getMaxStackSize, target.container.getMaxStackSize, sourceStack.getCount)
+        val maxStack = Math.min(target.getMaxStackSize(sourceStack), target.container.getMaxStackSize)
+        val toAdd = Misc.min(maxStack, sourceStack.getCount)
         if (toAdd > 0)
           target.set(sourceStack.split(toAdd))
       }

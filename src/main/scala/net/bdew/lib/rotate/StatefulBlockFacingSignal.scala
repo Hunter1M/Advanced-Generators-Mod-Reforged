@@ -19,9 +19,11 @@ trait StatefulBlockFacingSignal extends StatefulBlockFacing {
     builder.add(BlockStateProperties.POWERED)
   }
 
-  def getSignal(state: BlockState): Boolean = state.getValue(BlockStateProperties.POWERED)
+  def getSignal(state: BlockState): Boolean =
+    state.hasProperty(BlockStateProperties.POWERED) && state.getValue(BlockStateProperties.POWERED)
 
-  def getSignal(world: BlockGetter, pos: BlockPos): Boolean = getSignal(world.getBlockState(pos))
+  def getSignal(world: BlockGetter, pos: BlockPos): Boolean =
+    if (world != null) getSignal(world.getBlockState(pos)) else false
 
   def setSignal(world: Level, pos: BlockPos, signal: Boolean): Unit =
     world.changeBlockState(pos, 3) { state =>

@@ -1,7 +1,9 @@
 package net.bdew.generators.integration.create
 
+import net.bdew.generators.config.Config
 import net.bdew.generators.registries.Blocks
 import net.bdew.lib.registries.RegistryObject
+import net.minecraft.world.level.block.entity.BlockEntityType
 import net.neoforged.fml.ModList
 import net.neoforged.neoforge.capabilities.Capabilities
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent
@@ -11,7 +13,7 @@ import org.apache.logging.log4j.{LogManager, Logger}
 object CreateIntegration {
   val log: Logger = LogManager.getLogger
 
-  private var converterTe: RegistryObject[net.minecraft.world.level.block.entity.BlockEntityType[TileKineticConverter]] = _
+  private var converterTEs: List[RegistryObject[BlockEntityType[TileKineticConverter]]] = Nil
 
   lazy val isAvailable: Boolean = {
     if (ModList.get().isLoaded("create")) {
@@ -33,17 +35,27 @@ object CreateIntegration {
     }
   }
 
-  def registerBlocks(): Unit = {
-    val defn = Blocks.define("kinetic_converter", () => new BlockKineticConverter)
-      .withTE(new TileKineticConverter(_, _, _))
-      .withDefaultItem
+  private def registerTier(id: String, cfg: ConfigKineticConverter): RegistryObject[BlockEntityType[TileKineticConverter]] = {
+    val defn = Blocks.define(id, () => new BlockKineticConverter(cfg))
+      .withTE((teType, pos, state) => new TileKineticConverter(teType, pos, state, cfg))
+      .withItem(new BlockItemKineticConverter(_))
       .register
-    converterTe = defn.teType
+    defn.teType
+  }
+
+  def registerBlocks(): Unit = {
+    // Keep "kinetic_converter" as Tier 1 (Basic) so existing worlds stay compatible.
+    converterTEs = List(
+      registerTier("kinetic_converter", Config.Integration.Create.tier1),
+      registerTier("kinetic_converter_tier2", Config.Integration.Create.tier2),
+      registerTier("kinetic_converter_tier3", Config.Integration.Create.tier3),
+      registerTier("kinetic_converter_tier4", Config.Integration.Create.tier4)
+    )
   }
 
   def registerCapabilities(event: RegisterCapabilitiesEvent): Unit = {
-    if (converterTe != null) {
-      event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, converterTe.get,
+    converterTEs.foreach { te =>
+      event.registerBlockEntity(Capabilities.EnergyStorage.BLOCK, te.get,
         (be: TileKineticConverter, side: net.minecraft.core.Direction) => be.energyHandler.asInstanceOf[IEnergyStorage])
     }
   }

@@ -4,7 +4,6 @@ import net.bdew.generators.controllers.exchanger.ContainerExchanger
 import net.bdew.generators.controllers.steam.ContainerSteamTurbine
 import net.bdew.generators.controllers.syngas.ContainerSyngas
 import net.bdew.generators.controllers.turbine.ContainerFuelTurbine
-import net.bdew.generators.gui.ContainerOutputConfig
 import net.bdew.generators.modules.control.ContainerControl
 import net.bdew.generators.modules.sensor.ContainerSensor
 import net.bdew.lib.managers.ContainerManager
@@ -41,7 +40,4 @@ object Containers extends ContainerManager {
     registerPositional("sensor", Machines.moduleSensor.teType) {
       (id, inv, te) => new ContainerSensor(te, inv, id)
     }
-
-  val outputConfig: RegistryObject[MenuType[ContainerOutputConfig]] =
-    registerSimple("output_config") { (_, _, _) => new ContainerOutputConfig() }
 }

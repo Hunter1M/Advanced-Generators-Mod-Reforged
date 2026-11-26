@@ -8,12 +8,15 @@
   ],
   "pattern": [
     "FMF",
-    "CPC",
+    "CAC",
     "FWF"
   ],
   "key": {
     "C": {
-      "item": "create:shaft"
+      "item": "create:cogwheel"
+    },
+    "A": {
+      "item": "create:andesite_casing"
     },
     "M": {
       "item": "advgenerators:power_io"
@@ -23,9 +26,6 @@
     },
     "W": {
       "item": "advgenerators:iron_wiring"
-    },
-    "P": {
-      "item": "advgenerators:iron_tubing"
     }
   },
   "result": {

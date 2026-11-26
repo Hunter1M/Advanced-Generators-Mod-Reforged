@@ -55,8 +55,10 @@ trait TileController extends TileDataSlotsTicking {
   }
 
   def validateModules(): Unit = {
+    if (getLevel == null) return
+    val hasUnloadedModule = modules.exists(x => !getLevel.isLoaded(x))
     modules.filter(x => {
-      getLevel.getTileSafe[TileModule](x).isEmpty || getLevel.getBlockSafe[BlockModule[TileModule]](x).isEmpty
+      getLevel.isLoaded(x) && (getLevel.getTileSafe[TileModule](x).isEmpty || getLevel.getBlockSafe[BlockModule[TileModule]](x).isEmpty)
     }).foreach(x => {
       BdLib.logWarn("Block at %s is not a valid module, removing from machine %s at %s", x, this.getClass.getSimpleName, getBlockPos)
       modules.remove(x)
@@ -66,7 +68,9 @@ trait TileController extends TileDataSlotsTicking {
     // before pruning the module set.
     if (acceptNewModules) {
       Direction.values().foreach { dir =>
-        getLevel.getTileSafe[TileModule](getBlockPos.offset(dir.getNormal)).foreach(_.tryConnect())
+        val neighborPos = getBlockPos.offset(dir.getNormal)
+        if (getLevel.isLoaded(neighborPos))
+          getLevel.getTileSafe[TileModule](neighborPos).foreach(_.tryConnect())
       }
     }
     val reachable = Tools.findReachableModules(getLevel, getBlockPos)
@@ -74,16 +78,25 @@ trait TileController extends TileDataSlotsTicking {
     // modules that still point at this controller position.
     if (acceptNewModules)
       modules ++= reachable
-    val toRemove = modules.filterNot(reachable.contains).flatMap(pos => getLevel.getTileSafe[TileModule](pos))
-    acceptNewModules = false
-    toRemove.foreach(moduleRemoved)
-    toRemove.foreach(_.coreRemoved())
-    acceptNewModules = true
+    // Do not prune modules when part of the multiblock spans an unloaded chunk.
+    if (!hasUnloadedModule) {
+      val toRemove = modules
+        .filter(pos => getLevel.isLoaded(pos) && !reachable.contains(pos))
+        .flatMap(pos => getLevel.getTileSafe[TileModule](pos))
+      acceptNewModules = false
+      toRemove.foreach(moduleRemoved)
+      toRemove.foreach(_.coreRemoved())
+      acceptNewModules = true
+    }
     modulesChanged = true
-    modules
-      .map(mpos => (getLevel.getBlockSafe[BlockModule[TileModule]](mpos).orNull, getLevel.getTileSafe[TileModule](mpos).orNull))
-      .filter({ case (a, b) => a.kind != b.kind })
-      .foreach({ case (a, b) => sys.error("Type mismatch between Block/Tile Block=%s(%s) Tile=%s(%s)".format(a.kind, a, b.kind, b)) })
+    for {
+      mpos <- modules if getLevel.isLoaded(mpos)
+      a <- getLevel.getBlockSafe[BlockModule[TileModule]](mpos)
+      b <- getLevel.getTileSafe[TileModule](mpos)
+      if a.kind != b.kind
+    } {
+      sys.error("Type mismatch between Block/Tile Block=%s(%s) Tile=%s(%s)".format(a.kind, a, b.kind, b))
+    }
   }
 
   serverTick.listen(() => {

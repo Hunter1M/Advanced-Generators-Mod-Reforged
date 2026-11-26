@@ -1,6 +1,7 @@
 package net.bdew.lib.tile
 
 import net.bdew.lib.capabilities.CapabilityProvider
+import net.bdew.lib.nbt.NBT
 import net.bdew.lib.{Event, Event1}
 import net.minecraft.core.{BlockPos, HolderLookup}
 import net.minecraft.nbt.CompoundTag
@@ -17,17 +18,24 @@ class TileExtended(teType: BlockEntityType[_], pos: BlockPos, state: BlockState)
 
   override final def saveAdditional(tag: CompoundTag, registries: HolderLookup.Provider): Unit = {
     super.saveAdditional(tag, registries)
-    persistSave.trigger(tag)
+    NBT.withRegistries(registries) {
+      persistSave.trigger(tag)
+    }
   }
 
   override final def loadAdditional(tag: CompoundTag, registries: HolderLookup.Provider): Unit = {
     super.loadAdditional(tag, registries)
-    if (this.getLevel == null || !this.getLevel.isClientSide)
-      persistLoad.trigger(tag)
+    if (this.getLevel == null || !this.getLevel.isClientSide) {
+      NBT.withRegistries(registries) {
+        persistLoad.trigger(tag)
+      }
+    }
   }
 
   override def handleUpdateTag(tag: CompoundTag, registries: HolderLookup.Provider): Unit = {
-    handleClientUpdate.trigger(tag)
+    NBT.withRegistries(registries) {
+      handleClientUpdate.trigger(tag)
+    }
     super.handleUpdateTag(tag, registries)
   }
 
@@ -44,12 +52,17 @@ class TileExtended(teType: BlockEntityType[_], pos: BlockPos, state: BlockState)
 
   override def getUpdateTag(registries: HolderLookup.Provider): CompoundTag = {
     val tag = super.getUpdateTag(registries)
-    sendClientUpdate.trigger(tag)
+    NBT.withRegistries(registries) {
+      sendClientUpdate.trigger(tag)
+    }
     tag
   }
 
   override def onDataPacket(net: Connection, pkt: ClientboundBlockEntityDataPacket, registries: HolderLookup.Provider): Unit = {
-    if (pkt.getTag != null && !pkt.getTag.isEmpty)
-      handleClientUpdate.trigger(pkt.getTag)
+    if (pkt.getTag != null && !pkt.getTag.isEmpty) {
+      NBT.withRegistries(registries) {
+        handleClientUpdate.trigger(pkt.getTag)
+      }
+    }
   }
 }

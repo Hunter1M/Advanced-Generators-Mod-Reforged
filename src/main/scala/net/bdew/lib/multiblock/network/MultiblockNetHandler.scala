@@ -6,8 +6,10 @@ import net.bdew.lib.network.NetChannel
 
 object MultiblockNetHandler extends NetChannel(BdLib.ModId, "multiblock", "2") {
   private def forwardConfigMsg(m: MsgOutputCfg, cont: ContainerOutputFaces): Unit = {
-    cont.te.outputConfig(m.output).handleConfigPacket(m)
-    cont.te.outputConfig.updated()
+    cont.te.outputConfig.get(m.output).foreach { cfg =>
+      cfg.handleConfigPacket(m)
+      cont.te.outputConfig.updated()
+    }
   }
 
   regServerContainerHandler(1, CodecOutputCfgRSMode, classOf[ContainerOutputFaces]) { (msg, cont, _) =>

@@ -1,0 +1,37 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    }
+  ],
+  "pattern": [
+    "CPC",
+    "BKB",
+    "VRV"
+  ],
+  "key": {
+    "C": {
+      "item": "create:copper_casing"
+    },
+    "P": {
+      "item": "create:precision_mechanism"
+    },
+    "B": {
+      "item": "create:brass_ingot"
+    },
+    "K": {
+      "item": "advgenerators:kinetic_converter_tier2"
+    },
+    "V": {
+      "item": "advgenerators:pressure_valve"
+    },
+    "R": {
+      "item": "create:rotation_speed_controller"
+    }
+  },
+  "result": {
+    "id": "advgenerators:kinetic_converter_tier3"
+  }
+}

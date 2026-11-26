@@ -33,8 +33,8 @@ object MachineTooltip {
     append("advgenerators.label.turbine.prod", Text.energyPerTick(te.outputAverage.average.toFloat)),
     append("advgenerators.label.turbine.fuelaverage", Text.fluidPerTick(te.fuelPerTickAverage.average)),
     append("advgenerators.label.turbine.turbines", Text.string(te.numTurbines.value.toString)),
-    append("advgenerators.tooltip.fuel", Text.fluidCap(te.fuel.getFluidAmount, te.fuel.getCapacity)),
-    append("advgenerators.tooltip.energy", Text.energyCap(te.power.stored, te.power.capacity)),
+    Text.translate("advgenerators.tooltip.fuel", Text.fluidCap(te.fuel.getFluidAmount, te.fuel.getCapacity)),
+    Text.translate("advgenerators.tooltip.energy", Text.energyCap(te.power.stored, te.power.capacity)),
     modulesLine(te)
   )
 
@@ -43,8 +43,8 @@ object MachineTooltip {
     append("advgenerators.label.turbine.prod", Text.energyPerTick(te.outputAverage.average.toFloat)),
     append("advgenerators.label.turbine.steamaverage", Text.fluidPerTick(te.steamAverage.average)),
     append("advgenerators.label.turbine.turbines", Text.string(te.numTurbines.value.toString)),
-    append("advgenerators.tooltip.steam", Text.fluidCap(te.steam.getFluidAmount, te.steam.getCapacity)),
-    append("advgenerators.tooltip.energy", Text.energyCap(te.power.stored, te.power.capacity)),
+    Text.translate("advgenerators.tooltip.steam", Text.fluidCap(te.steam.getFluidAmount, te.steam.getCapacity)),
+    Text.translate("advgenerators.tooltip.energy", Text.energyCap(te.power.stored, te.power.capacity)),
     modulesLine(te)
   )
 
@@ -52,8 +52,8 @@ object MachineTooltip {
     append("advgenerators.label.syngas.produced", Text.fluidPerTick(te.avgSyngasProduced.average)),
     append("advgenerators.label.syngas.consumed", Text.perTick(te.avgCarbonUsed.average, "carbon_short")),
     Text.translate("advgenerators.tooltip.heat", Text.amount(te.heat.value, "hu")),
-    append("advgenerators.tooltip.water", Text.fluidCap(te.waterTank.getFluidAmount, te.waterTank.getCapacity)),
-    append("advgenerators.tooltip.syngas", Text.fluidCap(te.syngasTank.getFluidAmount, te.syngasTank.getCapacity)),
+    Text.translate("advgenerators.tooltip.water", Text.fluidCap(te.waterTank.getFluidAmount, te.waterTank.getCapacity)),
+    Text.translate("advgenerators.tooltip.syngas", Text.fluidCap(te.syngasTank.getFluidAmount, te.syngasTank.getCapacity)),
     modulesLine(te)
   )
 
@@ -82,7 +82,8 @@ object MachineTooltip {
       return Nil
     try {
       val speed = be.getClass.getMethod("getGeneratedSpeed").invoke(be).asInstanceOf[java.lang.Float].floatValue()
-      val stress = be.getClass.getMethod("calculateAddedStressCapacity").invoke(be).asInstanceOf[java.lang.Float].floatValue()
+      val stressPerRpm = be.getClass.getMethod("calculateAddedStressCapacity").invoke(be).asInstanceOf[java.lang.Float].floatValue()
+      val stress = stressPerRpm * Math.abs(speed)
       val energy = be.getClass.getMethod("energyHandler").invoke(be).asInstanceOf[IEnergyStorage]
       List(
         Text.translate("advgenerators.tooltip.speed", Text.string(f"$speed%.0f RPM")),

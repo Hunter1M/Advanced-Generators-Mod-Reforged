@@ -12,7 +12,9 @@ trait TileModule extends TileDataSlots {
   val kind: ModuleType
   val connected: DataSlotPos = DataSlotPos("connected", this).setUpdate(UpdateKind.WORLD, UpdateKind.SAVE, UpdateKind.RENDER, UpdateKind.MODEL_DATA)
 
-  def getCoreAs[T <: TileController : ClassTag]: Option[T] = connected flatMap (p => getLevel.getTileSafe[T](p))
+  def getCoreAs[T <: TileController : ClassTag]: Option[T] =
+    if (getLevel == null) None
+    else connected flatMap (p => if (getLevel.isLoaded(p)) getLevel.getTileSafe[T](p) else None)
 
   def getCore: Option[TileController] = getCoreAs[TileController]
 

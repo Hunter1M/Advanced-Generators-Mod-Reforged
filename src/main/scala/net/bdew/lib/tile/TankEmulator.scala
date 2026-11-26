@@ -25,8 +25,8 @@ case class TankEmulator[T: Numeric](fluid: Fluid, ds: DataSlotNumeric[T], capaci
 
   override def fill(resource: FluidStack, action: FluidAction): Int = {
     if (!resource.isEmpty && resource.getFluid == fluid && resource.getAmount > 0) {
-      val canFill = Misc.min(resource.getAmount, getCapacity - getFluidAmount)
-      if (action.execute) ds += canFill
+      val canFill = Math.max(0, Misc.min(resource.getAmount, getCapacity - getFluidAmount))
+      if (canFill > 0 && action.execute) ds += canFill
       canFill
     } else 0
   }

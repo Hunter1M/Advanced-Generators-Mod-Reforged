@@ -67,7 +67,7 @@ object TurbineFuelRegistry {
 
     val key = entry.substring(0, eq).trim
     val value = Try(entry.substring(eq + 1).trim.toFloat).toOption
-      .filter(_ >= 0)
+      .filter(v => v.isFinite && v >= 0F)
       .getOrElse {
         log.warn("Invalid fuel value in config entry '{}'", entry)
         return None
@@ -100,24 +100,23 @@ object TurbineFuelRegistry {
 
   def isValidFuel(fs: FluidStack): Boolean = isValidFuel(fs.getFluid)
 
-  def isValidFuel(f: Fluid): Boolean = {
-    ensureConfig()
-    configuredFuels.exists(_.matches(f)) || recipes.exists(_.input.matches(f))
-  }
+  def isValidFuel(f: Fluid): Boolean = getFuelValue(f) > 0F
 
   def getFuelValue(f: Fluid): Float = {
     ensureConfig()
     val base = configuredFuels.find(_.matches(f)).map(_.value)
       .orElse(recipes.find(_.input.matches(f)).map(_.fePerMb))
       .getOrElse(0.0F)
-    base * multiplier
+    val result = base * multiplier
+    if (result.isFinite && result > 0.0F) result else 0.0F
   }
 
   /** All currently known fuel values, for commands/debugging. */
   def knownValues: Map[String, Float] = {
     ensureConfig()
     val recipeValues = recipes.flatMap(r => r.input.fluids.map(f => BuiltInRegistries.FLUID.getKey(f).toString -> r.fePerMb)).toMap
-    val configValues = configuredFuels.map { cfg =>
+    // Reverse so earlier entries win (matching getFuelValue's first-match-wins precedence).
+    val configValues = configuredFuels.reverse.map { cfg =>
       val key = cfg.fluid.map(f => BuiltInRegistries.FLUID.getKey(f).toString)
         .orElse(cfg.tag.map(t => "#" + t.location()))
         .getOrElse("<invalid>")

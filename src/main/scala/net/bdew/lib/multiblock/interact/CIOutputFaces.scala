@@ -37,6 +37,7 @@ trait CIOutputFaces extends TileController {
       outputFaces += (bf -> i)
       outputConfig += i -> cfg
       outputFaces.updated()
+      outputConfig.updated()
       return i
     }
     val pl = getLevel.getNearestPlayer(bf.x, bf.y, bf.z, 10, false)
@@ -69,8 +70,11 @@ trait CIOutputFaces extends TileController {
 
   def removeOutput(bp: BlockPos, face: Direction): Unit = {
     val bf = BlockFace(bp, face)
-    outputConfig -= outputFaces(bf)
-    outputFaces -= bf
-    outputFaces.updated()
+    outputFaces.get(bf).foreach { idx =>
+      outputConfig -= idx
+      outputFaces -= bf
+      outputFaces.updated()
+      outputConfig.updated()
+    }
   }
 }

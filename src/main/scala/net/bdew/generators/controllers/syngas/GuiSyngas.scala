@@ -22,8 +22,8 @@ class GuiSyngas(container: ContainerSyngas, playerInv: Inventory) extends BaseSc
   val background: Texture = Texture(Generators.ModId, "textures/gui/syngas.png", Rect(0, 0, 176, 175))
 
   val coalTexture: IconWrapper = Texture.block("minecraft:block/coal_block")
-  val steamTexture: Sprite = Texture(IClientFluidTypeExtensions.of(Fluids.steam.source.get()).getStillTexture)
-  val syngasTexture: Sprite = Texture(IClientFluidTypeExtensions.of(Fluids.syngas.source.get()).getStillTexture)
+  val steamTexture: Texture = Texture.block(IClientFluidTypeExtensions.of(Fluids.steam.source.get()).getStillTexture)
+  val syngasTexture: Texture = Texture.block(IClientFluidTypeExtensions.of(Fluids.syngas.source.get()).getStillTexture)
 
   def bufferTooltip =
     List(

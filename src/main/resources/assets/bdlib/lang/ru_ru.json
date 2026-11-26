@@ -29,5 +29,5 @@
   "bdlib.oredistribution.saved": "Распределение руды, сохранено в %s",
   "bdlib.oredistribution.error": "Распределение руды не записано в %s",
   "bdlib.dumpregistry.saved": "Реестр записан в %s",
-  "bdlib.dumpregistry.error": "Реестр не был записан в %s",
+  "bdlib.dumpregistry.error": "Реестр не был записан в %s"
 }

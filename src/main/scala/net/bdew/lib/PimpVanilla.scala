@@ -27,24 +27,38 @@ object PimpVanilla {
 
   /** ItemStack NBT compatibility on top of the 1.20.5+ custom_data component. */
   implicit class RichItemStack(val stack: ItemStack) extends AnyVal {
-    def hasTag: Boolean = stack.has(DataComponents.CUSTOM_DATA)
+    def hasTag: Boolean = !stack.isEmpty && stack.has(DataComponents.CUSTOM_DATA)
 
     def getTag: CompoundTag = {
-      val data = stack.get(DataComponents.CUSTOM_DATA)
-      if (data == null) new CompoundTag() else data.getUnsafe
-    }
-
-    def getOrCreateTag(): CompoundTag = {
-      val data = stack.get(DataComponents.CUSTOM_DATA)
-      if (data != null) data.getUnsafe
+      if (stack.isEmpty) new CompoundTag()
       else {
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(new CompoundTag()))
-        stack.get(DataComponents.CUSTOM_DATA).getUnsafe
+        val data = stack.get(DataComponents.CUSTOM_DATA)
+        if (data == null) new CompoundTag() else data.copyTag()
       }
     }
 
-    def setTag(tag: CompoundTag): Unit =
-      stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag))
+    def updateTag(f: CompoundTag => Unit): Unit = {
+      if (!stack.isEmpty) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag => f(tag))
+      }
+    }
+
+    def getOrCreateTag(): CompoundTag = {
+      if (stack.isEmpty) new CompoundTag()
+      else {
+        val data = stack.get(DataComponents.CUSTOM_DATA)
+        if (data != null) data.copyTag()
+        else {
+          stack.set(DataComponents.CUSTOM_DATA, CustomData.of(new CompoundTag()))
+          new CompoundTag()
+        }
+      }
+    }
+
+    def setTag(tag: CompoundTag): Unit = {
+      if (!stack.isEmpty)
+        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag.copy()))
+    }
   }
 
   // Helpers for NBT stuff

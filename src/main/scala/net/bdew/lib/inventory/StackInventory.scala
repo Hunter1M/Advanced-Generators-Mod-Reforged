@@ -25,6 +25,6 @@ class StackInventory(stack: ItemStack, size: Int) extends BaseInventory {
         itemNbt.merge(net.bdew.lib.nbt.converters.TItemStack.encode(item))
       }))
     }
-    stack.getOrCreateTag().put("Inventory", itemList)
+    stack.updateTag(_.put("Inventory", itemList))
   }
 }

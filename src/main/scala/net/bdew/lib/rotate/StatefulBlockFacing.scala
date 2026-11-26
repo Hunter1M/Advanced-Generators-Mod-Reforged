@@ -27,10 +27,11 @@ trait StatefulBlockFacing extends StatefulBlock with BaseRotatableBlock {
       _.setValue(facingProperty, facing)
     }
 
-  def getFacing(state: BlockState): Direction = state.getValue(facingProperty)
+  def getFacing(state: BlockState): Direction =
+    if (state.hasProperty(facingProperty)) state.getValue(facingProperty) else getDefaultFacing
 
   override def getFacing(world: BlockGetter, pos: BlockPos): Direction =
-    getFacing(world.getBlockState(pos))
+    if (world != null) getFacing(world.getBlockState(pos)) else getDefaultFacing
 
   override def rotate(state: BlockState, rot: Rotation): BlockState = {
     val newFacing = rot.rotate(getFacing(state))

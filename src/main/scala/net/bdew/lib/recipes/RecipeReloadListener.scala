@@ -31,13 +31,26 @@ object RecipeReloadListener {
       })
   }
 
+  def serverStopped(): Unit = {
+    serverRecipeManager = null
+    serverRegistryAccess = null
+  }
+
   def tagsUpdated(event: TagsUpdatedEvent): Unit = {
-    if (serverRecipeManager != null)
-      onServerRecipeUpdate.trigger(serverRecipeManager, serverRegistryAccess)
+    event.getUpdateCause match {
+      case TagsUpdatedEvent.UpdateCause.SERVER_DATA_LOAD =>
+        if (serverRecipeManager != null)
+          onServerRecipeUpdate.trigger(serverRecipeManager, serverRegistryAccess)
+      case TagsUpdatedEvent.UpdateCause.CLIENT_PACKET_RECEIVED =>
+        if (clientRecipeManager != null)
+          onClientRecipeUpdate.trigger(clientRecipeManager, event.getRegistryAccess)
+      case _ =>
+    }
   }
 
   def recipesUpdated(event: RecipesUpdatedEvent): Unit = {
     clientRecipeManager = event.getRecipeManager
-    onClientRecipeUpdate.trigger(clientRecipeManager, Client.minecraft.level.registryAccess())
+    if (Client.minecraft.level != null)
+      onClientRecipeUpdate.trigger(clientRecipeManager, Client.minecraft.level.registryAccess())
   }
 }

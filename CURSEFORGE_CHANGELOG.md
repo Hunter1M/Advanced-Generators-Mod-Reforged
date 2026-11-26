@@ -1,3 +1,41 @@
+## 1.7.0.4 - Stability, Duplication, Kinetic Converter Tiers & Mod Integration Update
+
+### Added
+
+- **4 tiers of Create Kinetic Converters** matching the turbine naming scheme, with 4 new texture sets, tooltips, per-tier config, and progressive Create recipes:
+  - **Basic Kinetic Converter** — 4,096 SU @ 256 RPM (100 FE/t)
+  - **Enhanced Kinetic Converter** — 16,384 SU @ 256 RPM (400 FE/t)
+  - **Advanced Kinetic Converter** — 65,536 SU @ 256 RPM (1,600 FE/t)
+  - **Reinforced Kinetic Converter** — 262,144 SU @ 256 RPM (6,400 FE/t)
+  - Existing placed `advgenerators:kinetic_converter` blocks seamlessly become Tier 1 (Basic).
+- **Ambient generator sound:** Gas Turbine and Steam Turbine controllers now play a looping positional hum when they actively have FE and a player is nearby, tied to block sounds slider for volume.
+- Updated every block texture in the game to match the new style of the Kinetic Converters
+
+### Fixed
+
+- **Item voiding on Heat Exchanger Item Output:** fixed `RestrictedItemHandler` and `InventoryItemHandler` returning `ItemStack.EMPTY` on rejected insertions instead of the uninserted stack.
+- **Multiblock validation freeze / OOM:** fixed exponential BFS traversal in `Tools.findReachableModules` and added chunk-load checks to prevent cross-chunk module loss and cascading chunk loads.
+- **Tier-3 Capacitor FE duplication:** upgraded `DataSlotPower` from 32-bit `Float` to `Double` (fully compatible with existing 1.7.0.x saves), fixed negative clamp/fill edge cases, and prevented fractional FE voiding.
+- **Fuel Turbine `burnTime` duplication & buffer deadlock:** rescaled `burnTime` when turbines change, summed capacitor capacities in `Double` to prevent `Int` overflow, and allowed partial-buffer generation.
+- **Steam Turbine & Syngas Producer fixes:** fixed `NaN` inertia when 0 turbines are installed, capped RPM to `maxRPM`, cleared stale moving averages on shutdown, eliminated per-tick water voiding, and fixed sub-1 mB/t syngas stalls.
+- **BuildCraft MJ output:** fixed inverted `receivePower` excess handling and added the `1,000,000` microMJ-per-MJ conversion.
+- **Mekanism Joules output:** fixed inverted `insertEnergy` remainder handling, corrected default `FEPerJoule` to `0.4` (2.5 J/FE, preserving the config key), and prioritized sided capabilities to respect Mekanism side config.
+- **Create Kinetic Converter:** fixed 256× stress capacity inflation so `StressCapacity` behaves as total SU as documented, stopped free 256 RPM rotation after power loss, fixed re-attach/small-buffer startup, persisted FE inserts, and enabled client-side kinetic ticking.
+- **IC2 EU output:** refreshed IC2 `EnergyNet` connections when attaching or detaching from a controller.
+- **1.21.1 `DataComponents` & inventory safety:** preserved full item/fluid `DataComponents` on save/load with legacy 1.7.0.x NBT fallback, fixed shared `CustomData` mutation, respected max stack sizes and components on shift-click, and stopped removed-mod fluids/items from bricking Heat Exchanger tanks.
+- **Fluid output valves, redstone sensors & automation:** enabled bucket/container interaction on Fluid Output Valves, fixed strong-power neighbor updates and GUI crashes on Redstone Sensor Modules, and fixed null-player/null-placer crashes in `UpgradeKit` and `RotatedHelper`.
+- **Tooltips, JEI/EMI, GUI & resources:** fixed literal `%s: ` in Jade/TOP tooltips, fixed JEI/EMI Heat Exchanger HU values for item inputs, fixed animated fluid textures and rendering edge cases, required op permissions on `/dumpregistry`, fixed multiplayer recipe reload leaks, added missing `MJ`/`J` unit translations, fixed invalid JSON in `bdlib` `ru_ru.json`, fixed `BlockStates` datagen registration, and added `create` load conditions to Create+IC2 compat recipes.
+-Removed the duplicate textures/blocks and textures/items folders shrinking the jar
+
+### Compatibility
+
+- Minecraft 1.21.1
+- NeoForge 21.1.259+
+- Java 21
+- Existing worlds and configs from 1.7.0.1–1.7.0.3 load cleanly without migration.
+
+---
+
 ## 1.7.0.3 - Recipe Viewer, Tooltip, Crash Fix Update 
 
 ### Added

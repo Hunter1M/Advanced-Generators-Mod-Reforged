@@ -69,7 +69,11 @@ class GuiFuelTurbine(container: ContainerFuelTurbine, playerInv: Inventory) exte
     )
 
     widgets.add(new WidgetRateInfo(Rect(75, 65, 59, 10),
-      if (!te.fuel.getFluid.isEmpty) Texture(IClientFluidTypeExtensions.of(te.fuel.getFluid.getFluid).getStillTexture(te.fuel.getFluid)) else Texture(te.resources.disabled),
+      if (!te.fuel.getFluid.isEmpty)
+        Option(IClientFluidTypeExtensions.of(te.fuel.getFluid.getFluid).getStillTexture(te.fuel.getFluid))
+          .map(Texture.block)
+          .getOrElse(Texture(te.resources.disabled))
+      else Texture(te.resources.disabled),
       if (!te.fuel.getFluid.isEmpty) Color.fromInt(IClientFluidTypeExtensions.of(te.fuel.getFluid.getFluid).getTintColor(te.fuel.getFluid)) else Color.red,
       Text.fluidPerTick(te.fuelPerTickAverage.average),
       Text.translate("advgenerators.label.turbine.fuelaverage")))

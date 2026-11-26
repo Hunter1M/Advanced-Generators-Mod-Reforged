@@ -37,6 +37,8 @@ class TileMjOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockState)
   override def canConnectToFace(d: Direction): Boolean =
     forcedSides(d) || getTargetMjReceiver(d).isDefined
 
+  private final val MicroMjPerMj = 1_000_000.0D
+
   override def doOutput(face: Direction, cfg: OutputConfigPower): Unit = {
     for {
       core <- getCore if checkCanOutput(cfg)
@@ -44,12 +46,15 @@ class TileMjOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockState)
     } {
       val mjPerFe = Config.Integration.BuildCraft.mjPerFe()
       if (mjPerFe > 0) {
-        val maxMj = Math.floor(core.power.stored * mjPerFe).toLong
-        if (maxMj > 0) {
-          val accepted = target.receivePower(maxMj, FluidAction.EXECUTE)
-          if (accepted > 0) {
-            core.power.extract((accepted / mjPerFe).toFloat, false)
-            outputTracker.track(face, accepted.toFloat)
+        val maxMicroMj = Math.floor(core.power.stored * mjPerFe * MicroMjPerMj).toLong
+        if (maxMicroMj > 0) {
+          // IMjReceiver.receivePower operates in microMJ and returns unaccepted excess power.
+          val excess = target.receivePower(maxMicroMj, FluidAction.EXECUTE)
+          val acceptedMicroMj = Math.max(0L, maxMicroMj - Math.max(0L, excess))
+          if (acceptedMicroMj > 0) {
+            val acceptedMj = acceptedMicroMj / MicroMjPerMj
+            core.power.extract(acceptedMj / mjPerFe, false)
+            outputTracker.track(face, acceptedMj.toFloat)
           }
         }
       }

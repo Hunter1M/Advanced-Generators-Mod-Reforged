@@ -13,7 +13,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.minecraft.world.level.block.state.{BlockState, StateDefinition}
 import net.minecraft.world.level.Level
 
-class BlockKineticConverter extends KineticBlock(Blocks.machineProps) with HasTE[TileKineticConverter] {
+class BlockKineticConverter(val cfg: ConfigKineticConverter) extends KineticBlock(Blocks.machineProps) with HasTE[TileKineticConverter] {
   override def getRotationAxis(state: BlockState): Direction.Axis =
     state.getValue(BlockStateProperties.AXIS)
 
@@ -53,7 +53,7 @@ class BlockKineticConverter extends KineticBlock(Blocks.machineProps) with HasTE
   private val converterTicker = new KineticConverterTicker
 
   override def getTicker[E <: BlockEntity](world: Level, state: BlockState, teType: BlockEntityType[E]): BlockEntityTicker[E] = {
-    if (world.isClientSide) null else converterTicker.asInstanceOf[BlockEntityTicker[E]]
+    if (teType == this.teType) converterTicker.asInstanceOf[BlockEntityTicker[E]] else null
   }
 }
 

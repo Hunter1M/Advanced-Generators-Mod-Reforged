@@ -47,7 +47,7 @@ abstract class BlockModule[T <: TileModule](props: BlockBehaviour.Properties, va
   override def canConnect(world: BlockGetter, origin: BlockPos, target: BlockPos): Boolean = {
     getTE(world, origin) exists { me =>
       me.connected.contains(target) || (world.getTileSafe[TileModule](target) exists { other =>
-        me.getCore.isDefined && other.getCore == me.getCore
+        me.connected.isDefined && other.connected == me.connected
       })
     }
   }

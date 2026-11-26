@@ -61,7 +61,7 @@ trait HasTETickingServer[T <: BlockEntity with TileTickingServer] extends HasTE[
   }
 
   override def getTicker[E <: BlockEntity](world: Level, state: BlockState, et: BlockEntityType[E]): BlockEntityTicker[E] =
-    if (world.isClientSide) null else serverTicker.asInstanceOf[BlockEntityTicker[E]]
+    if (world.isClientSide || et != teType) null else serverTicker.asInstanceOf[BlockEntityTicker[E]]
 }
 
 trait HasTETickingClient[T <: BlockEntity with TileTickingClient] extends HasTE[T] {
@@ -70,7 +70,7 @@ trait HasTETickingClient[T <: BlockEntity with TileTickingClient] extends HasTE[
   }
 
   override def getTicker[E <: BlockEntity](world: Level, state: BlockState, et: BlockEntityType[E]): BlockEntityTicker[E] =
-    if (world.isClientSide) clientTicker.asInstanceOf[BlockEntityTicker[E]] else null
+    if (world.isClientSide && et == teType) clientTicker.asInstanceOf[BlockEntityTicker[E]] else null
 }
 
 trait HasTETickingBoth[T <: BlockEntity with TileTickingClient with TileTickingServer] extends HasTE[T] {
@@ -83,5 +83,7 @@ trait HasTETickingBoth[T <: BlockEntity with TileTickingClient with TileTickingS
   }
 
   override def getTicker[E <: BlockEntity](world: Level, state: BlockState, et: BlockEntityType[E]): BlockEntityTicker[E] =
-    if (world.isClientSide) clientTicker.asInstanceOf[BlockEntityTicker[E]] else serverTicker.asInstanceOf[BlockEntityTicker[E]]
+    if (et != teType) null
+    else if (world.isClientSide) clientTicker.asInstanceOf[BlockEntityTicker[E]]
+    else serverTicker.asInstanceOf[BlockEntityTicker[E]]
 }

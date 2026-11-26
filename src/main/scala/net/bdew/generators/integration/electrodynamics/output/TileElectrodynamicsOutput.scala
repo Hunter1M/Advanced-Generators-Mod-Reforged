@@ -63,7 +63,7 @@ class TileElectrodynamicsOutput(teType: BlockEntityType[_], pos: BlockPos, state
             val accepted = ElectricityUtils.receivePower(target, side, offered, false)
             val joules = accepted.getJoules
             if (joules > 0) {
-              core.power.extract((joules / joulesPerFe).toFloat, false)
+              core.power.extract(joules / joulesPerFe, false)
               outputTracker.track(face, joules.toFloat)
             }
           }

@@ -24,8 +24,14 @@ trait BlockRedstoneSensorModule[T <: TileRedstoneSensorModule] extends BlockModu
     }
   }
 
+  def notifyTarget(w: Level, pos: BlockPos, facing: Direction): Unit = {
+    val target = pos.offset(facing.getNormal)
+    w.neighborChanged(target, this, pos)
+    w.updateNeighborsAt(target, this)
+  }
+
   def notifyTarget(w: Level, pos: BlockPos): Unit = {
-    w.neighborChanged(pos.offset(getFacing(w, pos).getNormal), this, pos)
+    notifyTarget(w, pos, getFacing(w, pos))
   }
 
   override def setSignal(world: Level, pos: BlockPos, signal: Boolean): Unit = {
@@ -47,7 +53,19 @@ trait BlockRedstoneSensorModule[T <: TileRedstoneSensorModule] extends BlockModu
   override def wrenched(state: BlockState, world: Level, pos: BlockPos, player: Player, hand: InteractionHand, stack: ItemStack, hit: BlockHitResult): InteractionResult = {
     if (!getValidFacings.contains(hit.getDirection)) return InteractionResult.PASS
     if (world.isClientSide) return InteractionResult.SUCCESS
+    val oldFacing = getFacing(state)
     setFacing(world, pos, hit.getDirection)
+    notifyTarget(world, pos, oldFacing)
+    notifyTarget(world, pos, hit.getDirection)
     InteractionResult.CONSUME
+  }
+
+  override def onRemove(state: BlockState, world: Level, pos: BlockPos, newState: BlockState, moving: Boolean): Unit = {
+    val oldFacing = getFacing(state)
+    val wasPowered = getSignal(state)
+    super.onRemove(state, world, pos, newState, moving)
+    if (!world.isClientSide && !newState.is(this) && wasPowered) {
+      notifyTarget(world, pos, oldFacing)
+    }
   }
 }

@@ -1,7 +1,6 @@
 package net.bdew.generators.gui
 
 import net.bdew.generators.Generators
-import net.bdew.generators.registries.Containers
 import net.bdew.lib.container.NoInvContainer
 import net.bdew.lib.gui._
 import net.bdew.lib.gui.widgets.WidgetLabel
@@ -9,7 +8,7 @@ import net.bdew.lib.multiblock.interact.CIOutputFaces
 import net.bdew.lib.{Client, Text}
 import net.minecraft.world.entity.player.{Inventory, Player}
 
-class ContainerOutputConfig extends NoInvContainer(Containers.outputConfig.get(), -1) {
+class ContainerOutputConfig extends NoInvContainer(null, -1) {
   override def stillValid(player: Player): Boolean = true
 }
 

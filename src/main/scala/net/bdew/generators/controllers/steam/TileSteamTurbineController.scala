@@ -3,7 +3,7 @@ package net.bdew.generators.controllers.steam
 import net.bdew.generators.GeneratorsResourceProvider
 import net.bdew.generators.config.Config
 import net.bdew.generators.control.{CIControl, ControlActions}
-import net.bdew.generators.controllers.CIPowerAccess
+import net.bdew.generators.controllers.{CIPowerAccess, GeneratorSoundHook}
 import net.bdew.generators.modules.powerCapacitor.BlockCapacitor
 import net.bdew.generators.modules.turbine.BlockTurbine
 import net.bdew.generators.registries.Fluids
@@ -18,7 +18,7 @@ import net.bdew.lib.multiblock.tile.TileControllerGui
 import net.bdew.lib.power.DataSlotPower
 import net.bdew.lib.sensors.multiblock.CIRedstoneSensors
 import net.bdew.lib.sensors.{GenericSensorType, SensorSystem}
-import net.bdew.lib.tile.TileExtended
+import net.bdew.lib.tile.{TileExtended, TileTickingClient}
 import net.bdew.lib.{Misc, Text}
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
@@ -31,7 +31,7 @@ import net.neoforged.neoforge.fluids.capability.IFluidHandler
 import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction
 
 class TileSteamTurbineController(teType: BlockEntityType[_], pos: BlockPos, state: BlockState) extends TileExtended(teType, pos, state)
-  with TileControllerGui with CIPowerOutput with CIFluidInput with CIOutputFaces with CIRedstoneSensors with CIControl with CIPowerAccess {
+  with TileControllerGui with TileTickingClient with CIPowerOutput with CIFluidInput with CIOutputFaces with CIRedstoneSensors with CIControl with CIPowerAccess {
 
   val cfg: ConfigSteamTurbine = Config.SteamTurbine
   val resources: ResourceProvider = GeneratorsResourceProvider
@@ -39,6 +39,9 @@ class TileSteamTurbineController(teType: BlockEntityType[_], pos: BlockPos, stat
   val steam: DataSlotTankRestricted = DataSlotTankRestricted("steam", this, cfg.internalSteamCapacity(), Fluids.steam.source.get())
 
   val power: DataSlotPower = DataSlotPower("power", this)
+  val hasPower: DataSlotBoolean = DataSlotBoolean("hasPower", this).setUpdate(UpdateKind.WORLD)
+
+  override def hasActivePower: Boolean = hasPower.value
   val speed: DataSlotDouble = DataSlotDouble("speed", this).setUpdate(UpdateKind.GUI, UpdateKind.SAVE)
   val numTurbines: DataSlotInt = DataSlotInt("turbines", this).setUpdate(UpdateKind.GUI)
 
@@ -57,13 +60,19 @@ class TileSteamTurbineController(teType: BlockEntityType[_], pos: BlockPos, stat
   override val redstoneSensorSystem: SensorSystem[BlockEntity, Boolean] = Sensors
 
   serverTick.listen(() => {
+    if (!inertiaMultiplier.value.isFinite || inertiaMultiplier.value < 0D)
+      inertiaMultiplier := 0D
+    if (!speed.value.isFinite || speed.value < 0D)
+      speed := 0D
+
     if (maxFEPerTick > 0) {
-      val maxSpeedDelta = cfg.maxRPM() * cfg.inertiaFunctionMultiplier() * Math.exp(cfg.inertiaFunctionExponent() * speed / cfg.maxRPM()) * inertiaMultiplier
+      val maxRPM = cfg.maxRPM().toDouble
+      val maxSpeedDelta = maxRPM * cfg.inertiaFunctionMultiplier() * Math.exp(cfg.inertiaFunctionExponent() * speed / maxRPM) * inertiaMultiplier
 
       if (canGeneratePower && speed > 1) {
         if (power.stored < power.capacity) {
-          val injected = Math.min(speed / cfg.maxRPM() * maxFEPerTick, power.capacity - power.stored)
-          power.stored += injected.toFloat
+          val injected = Math.min(Math.min(speed.value, maxRPM) / maxRPM * maxFEPerTick, power.capacity - power.stored)
+          power.stored += injected
           outputAverage.update(injected)
         } else outputAverage.update(0)
         speed -= maxSpeedDelta * cfg.coilDragMultiplier()
@@ -74,23 +83,38 @@ class TileSteamTurbineController(teType: BlockEntityType[_], pos: BlockPos, stat
       val maxSteamPerTick = maxFEPerTick / cfg.steamEnergyDensity()
 
       if (canUseSteam && steam.getFluidAmount > 0) {
-        val useSteam = Math.min(steam.getFluidAmount, maxSteamPerTick).ceil.toInt
+        val useSteam = Math.min(steam.getFluidAmount.toDouble, maxSteamPerTick).ceil.toInt
         steam.drain(useSteam, FluidAction.EXECUTE)
         steamAverage.update(useSteam)
       } else steamAverage.update(0)
 
-      if (steamAverage.average > 0)
-        speed := Misc.clamp(
-          (steamAverage.average / maxSteamPerTick) * cfg.maxRPM(),
-          speed.value,
-          speed.value + (maxSpeedDelta * cfg.spinUpMultiplier())
+      if (steamAverage.average > 0) {
+        val targetSpeed = Math.min((steamAverage.average / maxSteamPerTick) * maxRPM, maxRPM)
+        speed := Math.min(
+          maxRPM,
+          Misc.clamp(
+            targetSpeed,
+            speed.value,
+            speed.value + (maxSpeedDelta * cfg.spinUpMultiplier())
+          )
         )
+      }
 
+      if (speed > maxRPM)
+        speed := maxRPM
       if (speed < 1)
         speed := 0
 
-    } else speed := 0
+    } else {
+      speed := 0
+      outputAverage.update(0)
+      steamAverage.update(0)
+    }
+
+    hasPower := power.stored > 0D
   })
+
+  clientTick.listen(() => GeneratorSoundHook.clientTick(getLevel, getBlockPos, hasPower.value))
 
   override def getDisplayName: Component = Text.translate("advgenerators.gui.turbine.steam.title")
   override def createMenu(id: Int, playerInventory: Inventory, player: Player): AbstractContainerMenu =
@@ -107,14 +131,14 @@ class TileSteamTurbineController(teType: BlockEntityType[_], pos: BlockPos, stat
     )
 
   override def onModulesChanged(): Unit = {
-    power.capacity = getModuleBlocks[BlockCapacitor].values.map(_.cfg.capacity()).sum.toFloat + cfg.internalEnergyCapacity()
+    power.capacity = getModuleBlocks[BlockCapacitor].values.map(_.cfg.capacity().toDouble).sum + cfg.internalEnergyCapacity().toDouble
 
     if (power.stored > power.capacity)
       power.stored = power.capacity
 
     val turbines = getModuleBlocks[BlockTurbine].values
-    maxFEPerTick := turbines.map(_.cfg.maxFEPerTick()).sum.toFloat
-    inertiaMultiplier := turbines.map(_.cfg.inertia()).sum / turbines.size
+    maxFEPerTick := turbines.map(_.cfg.maxFEPerTick().toDouble).sum
+    inertiaMultiplier := (if (turbines.nonEmpty) turbines.map(_.cfg.inertia()).sum / turbines.size else 0D)
     numTurbines := turbines.size
 
     super.onModulesChanged()

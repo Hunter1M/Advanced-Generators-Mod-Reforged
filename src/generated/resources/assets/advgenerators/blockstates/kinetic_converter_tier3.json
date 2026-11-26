@@ -1,0 +1,17 @@
+{
+  "variants": {
+    "axis=x": {
+      "model": "advgenerators:block/kinetic_converter_tier3",
+      "x": 90,
+      "y": 90
+    },
+    "axis=y": {
+      "model": "advgenerators:block/kinetic_converter_tier3"
+    },
+    "axis=z": {
+      "model": "advgenerators:block/kinetic_converter_tier3",
+      "x": 90,
+      "y": 180
+    }
+  }
+}

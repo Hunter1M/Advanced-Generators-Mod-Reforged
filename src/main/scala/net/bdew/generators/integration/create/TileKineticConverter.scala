@@ -11,13 +11,16 @@ import net.neoforged.neoforge.energy.{EnergyStorage, IEnergyStorage}
 
 import java.util.{List => JList}
 
-class TileKineticConverter(teType: BlockEntityType[_], pos: BlockPos, state: BlockState)
+class TileKineticConverter(teType: BlockEntityType[_], pos: BlockPos, state: BlockState, val cfg: ConfigKineticConverter)
   extends GeneratingKineticBlockEntity(teType, pos, state) {
 
-  private val cfg = Config.Integration.Create
-  private val buffer = new EnergyStorage(cfg.buffer(), cfg.fePerTick() * 4, cfg.buffer(), 0)
+  private val buffer = new EnergyStorage(cfg.buffer(), Math.min(cfg.buffer().toLong, cfg.fePerTick().toLong * 4L).toInt, cfg.buffer(), 0)
   private val inputOnly = new IEnergyStorage {
-    override def receiveEnergy(maxReceive: Int, simulate: Boolean): Int = buffer.receiveEnergy(maxReceive, simulate)
+    override def receiveEnergy(maxReceive: Int, simulate: Boolean): Int = {
+      val received = buffer.receiveEnergy(maxReceive, simulate)
+      if (!simulate && received > 0) setChanged()
+      received
+    }
     override def extractEnergy(maxExtract: Int, simulate: Boolean): Int = 0
     override def getEnergyStored: Int = buffer.getEnergyStored
     override def getMaxEnergyStored: Int = buffer.getMaxEnergyStored
@@ -25,22 +28,23 @@ class TileKineticConverter(teType: BlockEntityType[_], pos: BlockPos, state: Blo
     override def canReceive: Boolean = true
   }
   private var powered = false
-  private var started = false
 
   def energyHandler: IEnergyStorage = inputOnly
 
   override def addBehaviours(behaviours: JList[BlockEntityBehaviour]): Unit = {}
 
   override def getGeneratedSpeed: Float =
-    if (powered || started) cfg.speed().toFloat else 0.0F
+    if (powered) cfg.speed().toFloat else 0.0F
 
-  override def calculateAddedStressCapacity: Float = if (powered) cfg.stressCapacity().toFloat else 0.0F
+  // Create multiplies calculateAddedStressCapacity by abs(speed) to compute total SU,
+  // so divide the configured total StressCapacity by SpeedRPM to match config docs.
+  override def calculateAddedStressCapacity: Float =
+    if (powered) cfg.stressCapacity().toFloat / Math.max(1, cfg.speed()).toFloat else 0.0F
 
   override def initialize(): Unit = {
     super.initialize()
     if (level != null && !level.isClientSide) {
       powered = buffer.getEnergyStored >= cfg.fePerTick()
-      started = started || powered
       updateGeneratedRotation()
     }
   }
@@ -48,7 +52,6 @@ class TileKineticConverter(teType: BlockEntityType[_], pos: BlockPos, state: Blo
   override protected def write(tag: CompoundTag, registries: HolderLookup.Provider, clientPacket: Boolean): Unit = {
     super.write(tag, registries, clientPacket)
     tag.putBoolean("ag_powered", powered)
-    tag.putBoolean("ag_started", started)
     if (!clientPacket)
       tag.putInt("ag_buffer", buffer.getEnergyStored)
   }
@@ -56,8 +59,12 @@ class TileKineticConverter(teType: BlockEntityType[_], pos: BlockPos, state: Blo
   override protected def read(tag: CompoundTag, registries: HolderLookup.Provider, clientPacket: Boolean): Unit = {
     super.read(tag, registries, clientPacket)
     powered = tag.getBoolean("ag_powered")
-    started = tag.getBoolean("ag_started")
     if (!clientPacket && tag.contains("ag_buffer")) {
+      // Clear any existing energy first so repeated read() calls do not add on top.
+      while (buffer.getEnergyStored > 0) {
+        val drained = buffer.extractEnergy(buffer.getEnergyStored, false)
+        if (drained <= 0) return
+      }
       // EnergyStorage.receiveEnergy respects maxReceive, which is intentionally
       // smaller than the buffer, so restore the saved amount in chunks.
       var remaining = tag.getInt("ag_buffer")
@@ -73,21 +80,18 @@ class TileKineticConverter(teType: BlockEntityType[_], pos: BlockPos, state: Blo
     super.tick()
     if (level != null && !level.isClientSide) {
       val cost = cfg.fePerTick()
-      // Hysteresis: start only with a small reserve, but keep running until empty.
+      // Hysteresis: start with up to a 2-tick reserve (capped to buffer capacity so valid small buffers can still start).
+      val startThreshold = Math.min(buffer.getMaxEnergyStored, Math.min(cost.toLong * 2L, Int.MaxValue.toLong).toInt)
       val canRun =
         if (powered) buffer.extractEnergy(cost, true) >= cost
-        else buffer.getEnergyStored >= cost * 2
-      if (canRun) buffer.extractEnergy(cost, false)
+        else buffer.getEnergyStored >= startThreshold && buffer.extractEnergy(cost, true) >= cost
+      if (canRun) {
+        buffer.extractEnergy(cost, false)
+        setChanged()
+      }
       if (canRun != powered) {
         powered = canRun
-        if (canRun && !started) {
-          // First start: establish the source. On later power loss we keep the source
-          // attached with zero stress capacity so Create doesn't tear down the network.
-          started = true
-          updateGeneratedRotation()
-        } else if (hasNetwork) {
-          notifyStressCapacityChange(calculateAddedStressCapacity())
-        }
+        updateGeneratedRotation()
         setChanged()
       }
     }

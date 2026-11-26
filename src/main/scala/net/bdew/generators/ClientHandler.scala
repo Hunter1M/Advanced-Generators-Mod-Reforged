@@ -1,5 +1,7 @@
 package net.bdew.generators
 
+import net.bdew.generators.client.GeneratorSoundManager
+import net.bdew.generators.controllers.GeneratorSoundHook
 import net.bdew.generators.controllers.exchanger.{ContainerExchanger, GuiExchanger}
 import net.bdew.generators.controllers.steam.{ContainerSteamTurbine, GuiSteamTurbine}
 import net.bdew.generators.controllers.syngas.{ContainerSyngas, GuiSyngas}
@@ -18,6 +20,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent
 
 object ClientHandler {
   def init(modBus: IEventBus): Unit = {
+    GeneratorSoundHook.clientTick = GeneratorSoundManager.onClientTick
     modBus.addListener((ev: RegisterGeometryLoaders) => registerLoaders(ev))
     modBus.addListener((ev: RegisterColorHandlersEvent.Block) => registerBlockColors(ev))
     modBus.addListener((ev: RegisterMenuScreensEvent) => registerScreens(ev))

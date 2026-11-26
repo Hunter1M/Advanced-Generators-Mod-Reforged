@@ -15,17 +15,18 @@ object Tools {
   }
 
   def findConnections(world: Level, start: BlockPos, kind: ModuleType): Iterable[BlockPos] =
-    (start.neighbours.values flatMap { pos =>
+    (start.neighbours.values.filter(world.isLoaded) flatMap { pos =>
       (world.getBlockEntity(pos) match {
         case t: TileModule => t.connected.value
         case t: TileController => Some(pos)
         case _ => None
-      }) filter (x => canConnect(world, x, kind))
+      }) filter (x => world.isLoaded(x) && canConnect(world, x, kind))
     }).toList.distinct
 
   def getConnectedNeighbours(w: Level, core: BlockPos, pos: BlockPos, seen: mutable.Set[BlockPos]): Iterable[BlockPos] =
     pos.neighbours.values
       .filterNot(seen.contains)
+      .filter(w.isLoaded)
       .flatMap(p => w.getTileSafe[TileModule](p))
       .filter(x => x.connected.contains(core))
       .map(_.getBlockPos)
@@ -33,11 +34,12 @@ object Tools {
   def findReachableModules(world: Level, core: BlockPos): Set[BlockPos] = {
     val seen = mutable.Set.empty[BlockPos]
     val queue = mutable.Queue.empty[BlockPos]
-    queue ++= getConnectedNeighbours(world, core, core, seen)
+    for (n <- getConnectedNeighbours(world, core, core, seen) if seen.add(n))
+      queue.enqueue(n)
     while (queue.nonEmpty) {
       val current = queue.dequeue()
-      seen.add(current)
-      queue ++= getConnectedNeighbours(world, core, current, seen)
+      for (n <- getConnectedNeighbours(world, core, current, seen) if seen.add(n))
+        queue.enqueue(n)
     }
     seen.toSet
   }

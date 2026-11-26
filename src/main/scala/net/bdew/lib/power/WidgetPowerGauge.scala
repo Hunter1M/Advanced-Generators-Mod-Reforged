@@ -10,8 +10,10 @@ import scala.collection.mutable.ArrayBuffer
 
 class WidgetPowerGauge(val rect: Rect, texture: Texture, dSlot: DataSlotPower) extends Widget {
   override def draw(graphics: GuiGraphics, mouse: Point, partial: Float): Unit = {
-    val fill = dSlot.stored / dSlot.capacity
-    parent.drawTextureInterpolate(graphics, rect, texture, 0, 1 - fill, 1, 1)
+    if (dSlot.capacity > 0) {
+      val fill = net.bdew.lib.Misc.clamp((dSlot.stored / dSlot.capacity).toFloat, 0F, 1F)
+      parent.drawTextureInterpolate(graphics, rect, texture, 0, 1 - fill, 1, 1)
+    }
   }
 
   override def handleTooltip(p: Point, tip: ArrayBuffer[Component]): Unit =

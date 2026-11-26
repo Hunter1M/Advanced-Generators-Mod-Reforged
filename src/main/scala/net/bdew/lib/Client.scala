@@ -8,7 +8,7 @@ import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
 import net.minecraft.client.renderer.texture.{TextureAtlas, TextureManager}
 import net.minecraft.client.sounds.SoundManager
-import net.minecraft.core.BlockPos
+import net.minecraft.core.{BlockPos, HolderLookup}
 import net.minecraft.resources.ResourceLocation
 
 /**
@@ -22,6 +22,7 @@ object Client {
   def soundManager: SoundManager = minecraft.getSoundManager
   def world: ClientLevel = minecraft.level
   def player: LocalPlayer = minecraft.player
+  def registryAccess: Option[HolderLookup.Provider] = Option(world).map(_.registryAccess())
 
   def blocksAtlas: ResourceLocation = TextureAtlas.LOCATION_BLOCKS
   def blockAtlas: TextureAtlas = textureManager.getTexture(blocksAtlas).asInstanceOf[TextureAtlas]

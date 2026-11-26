@@ -5,7 +5,7 @@ import net.bdew.lib.gui.{Color, Texture}
 import net.minecraft.nbt.{CompoundTag, Tag}
 import net.minecraft.network.chat.{Component, MutableComponent}
 import net.minecraft.resources.ResourceLocation
-import net.minecraft.world.level.material.Fluid
+import net.minecraft.world.level.material.{Fluid, Fluids}
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions
 import net.minecraft.core.registries.BuiltInRegistries
 
@@ -23,8 +23,10 @@ case class FluidResource(fluid: Fluid) extends ResourceKind {
 object FluidResourceHelper extends ResourceHelper[FluidResource]("fluid") {
   override def loadFromNBT(tag: CompoundTag): Option[FluidResource] = {
     if (tag.contains("fluid", Tag.TAG_STRING)) {
-      val fName = tag.getString("fluid")
-      Option(BuiltInRegistries.FLUID.get(ResourceLocation.parse(fName))) map FluidResource
+      Option(ResourceLocation.tryParse(tag.getString("fluid")))
+        .map(BuiltInRegistries.FLUID.get)
+        .filter(f => f != null && f != Fluids.EMPTY)
+        .map(FluidResource)
     } else None
   }
   override def saveToNBT(tag: CompoundTag, r: FluidResource): Unit = {

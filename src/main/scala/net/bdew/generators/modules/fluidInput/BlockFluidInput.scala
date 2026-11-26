@@ -14,7 +14,7 @@ import net.minecraft.world.{InteractionHand, ItemInteractionResult}
 class BlockFluidInput extends BaseModule[TileFluidInput](Modules.fluidInput) {
   override def useItemOn(stack: ItemStack, state: BlockState, world: Level, pos: BlockPos, player: Player, hand: InteractionHand, hit: BlockHitResult): ItemInteractionResult = {
     if (!world.isClientSide) {
-      if (FluidHelper.blockFluidInteract(world, pos, player, hand))
+      if (FluidHelper.blockFluidInteract(world, pos, player, hand, hit.getDirection))
         return ItemInteractionResult.CONSUME
     }
     super.useItemOn(stack, state, world, pos, player, hand, hit)

@@ -21,6 +21,7 @@ import scala.util.Using
 object CommandDumpRegistry extends ModCommand {
   override def register: LiteralArgumentBuilder[CommandSourceStack] = {
     literal("dumpregistry")
+      .requires(_.hasPermission(2))
       .executes(cs => execute(cs))
   }
 

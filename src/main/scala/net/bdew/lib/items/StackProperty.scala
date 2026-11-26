@@ -19,11 +19,11 @@ class StackProperty[T: Type](name: String) {
     get(stack).getOrElse(default)
 
   def set(stack: ItemStack, v: T): Unit = {
-    stack.getOrCreateTag().put(name, nbtType.toNBT(v))
+    stack.updateTag(_.put(name, nbtType.toNBT(v)))
   }
 
   def delete(stack: ItemStack): Unit = {
     if (exists(stack))
-      stack.getTag.remove(name)
+      stack.updateTag(_.remove(name))
   }
 }

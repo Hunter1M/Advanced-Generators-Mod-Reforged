@@ -2,6 +2,97 @@
 
 All notable changes to Advanced Generators Reforged are documented here.
 
+## [1.7.0.4] - 2026-11-26
+
+### Added
+
+- **4-tier Create Kinetic Converters** matching the turbine naming scheme, each
+  with custom side/end textures, item tooltips, per-tier config, and progressive
+  Create recipes:
+  - **Basic Kinetic Converter** (`advgenerators:kinetic_converter`): 4,096 SU at
+    256 RPM (100 FE/t)
+  - **Enhanced Kinetic Converter** (`advgenerators:kinetic_converter_tier2`):
+    16,384 SU at 256 RPM (400 FE/t)
+  - **Advanced Kinetic Converter** (`advgenerators:kinetic_converter_tier3`):
+    65,536 SU at 256 RPM (1,600 FE/t)
+  - **Reinforced Kinetic Converter** (`advgenerators:kinetic_converter_tier4`):
+    262,144 SU at 256 RPM (6,400 FE/t)
+- **Ambient generator sound** (`advgenerators:generator`): Gas Turbine and Steam
+  Turbine controllers now play a looping 3D positional hum when they actively
+  hold FE and a player is nearby.
+
+### Fixed
+
+- **Item output voiding:** fixed `RestrictedItemHandler` and `InventoryItemHandler`
+  returning `ItemStack.EMPTY` when rejecting insertions, which caused hoppers and
+  pipes pushing into a Heat Exchanger Item Output to delete items.
+- **Multiblock validation freeze / OOM:** fixed `Tools.findReachableModules`
+  exponential BFS enqueueing on large 3D multiblocks and added chunk-load checks
+  to prevent cross-chunk module pruning and chunk-load cascades.
+- **Tier-3 Capacitor FE duplication & negative transfer:** upgraded `DataSlotPower`
+  from 32-bit `Float` to `Double` (with seamless loading of existing 1.7.0.x
+  `Float` saves), fixed `Misc.clamp` when `max < min`, guarded `TankEmulator.fill`
+  against negative fills, and prevented fractional FE voiding on extraction.
+- **Fuel Turbine `burnTime` duplication & buffer deadlock:** rescaled `burnTime`
+  when turbines are added or removed, summed capacitor capacities in `Double` to
+  prevent 32-bit `Int` overflow, enabled partial-tick buffer filling so turbines
+  cannot deadlock when capacity is small, and synced `maxFEPerTick` to clients for
+  sensor tooltips.
+- **Steam Turbine physics & telemetry:** fixed `NaN` `inertiaMultiplier` when 0
+  turbines are attached, capped RPM to `maxRPM`, and reset moving averages when
+  all turbines are removed.
+- **Syngas Producer conservation & low-throughput support:** eliminated per-tick
+  water voiding from `.ceil` rounding and added fractional work accumulation so
+  sub-1 mB/t mixing throughput configs no longer stall.
+- **BuildCraft MJ output:** fixed inverted `IMjReceiver.receivePower` excess
+  return handling and added the `1,000,000` microMJ-per-MJ unit conversion.
+- **Mekanism Joules output:** fixed inverted `IStrictEnergyHandler.insertEnergy`
+  remainder handling, corrected the default `FEPerJoule` ratio to `0.4`
+  (2.5 J/FE, keeping the existing config key), and queried sided capabilities
+  before the unsided fallback to respect Mekanism side configuration.
+- **Create Kinetic Converter:** divided configured total `StressCapacity` by
+  `SpeedRPM` internally so total SU matches config documentation and goggles,
+  stopped free 256 RPM rotation after power loss, fixed re-attachment and small
+  buffer startup thresholds, persisted FE inserts with `setChanged()`, reset
+  buffered energy on NBT reload, and enabled client-side kinetic ticking.
+- **IC2 EU output:** refreshed IC2 `EnergyNet` registration when connecting to or
+  disconnecting from a controller.
+- **1.21.1 `DataComponents` & inventory handling:** preserved full item/fluid
+  `DataComponents` on save/load with legacy 1.7.0.x NBT fallback, replaced
+  in-place `CustomData.getUnsafe` mutation with copy-on-write updates, fixed
+  `ItemUtils.isSameItem` component checks, and respected item max stack sizes and
+  `mayPickup` during shift-click transfers.
+- **Removed-mod resources:** ignored missing registry entries (`Fluids.EMPTY` /
+  `Items.AIR`) when loading Heat Exchanger buffers so tanks cannot brick if a mod
+  is removed.
+- **Fluid output bucket interaction:** passed the clicked face to
+  `FluidHelper.blockFluidInteract` so buckets and fluid containers work on Fluid
+  Output Valves.
+- **Redstone sensors & automation safety:** updated target-block neighbors on
+  strong-power sensor toggle/wrench/break, guarded `SensorGeneration` divide-by-zero
+  and broken-block state reads in `GuiSensor`, and added null checks for
+  automation/null players in `UpgradeKit` and `RotatedHelper`.
+- **Networking, commands & lifecycle:** guarded `MultiblockNetHandler` against
+  stale output indices, synced `outputConfig` on face add/remove, fixed
+  `RecipeReloadListener` multiplayer tag/recipe reloads, required op permission
+  level 2 for `/dumpregistry`, guarded `BlockController`/`BreakBroadcastingBlock`
+  `onRemove` with `!newState.is(this)`, and checked `BlockEntityType` in
+  `HasTE.getTicker`.
+- **Tooltips, recipe viewers, GUI & resources:** fixed literal `%s: ` in Jade/TOP
+  controller tooltips, fixed Heat Exchanger HU display for item inputs in JEI/EMI,
+  rendered animated fluid sprites via `Texture.block(...)`, fixed `WidgetPowerGauge`
+  divide-by-zero, `BakedModelAdditionalFaceQuads` null-side lookup, off-thread
+  `BlockModule.canConnect`, and double-transformed `SimpleDrawTarget.drawItem`,
+  removed the screenless `output_config` menu registration, fixed `BlockStates`
+  datagen client flag, added `bdlib.unit.mj`/`bdlib.unit.j` translations, fixed a
+  trailing comma in `bdlib` `ru_ru.json`, and added `create` mod conditions to
+  Create+IC2 compat recipes.
+
+### Compatibility
+
+- Existing block IDs, item IDs, config paths, `FEPerJoule` config key, and world
+  saves from 1.7.0.1–1.7.0.3 load cleanly without migration.
+
 ## [1.7.0.3] - 2026-11-05
 
 ### Added

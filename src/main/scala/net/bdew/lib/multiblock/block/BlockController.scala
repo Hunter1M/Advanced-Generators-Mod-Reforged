@@ -30,7 +30,7 @@ abstract class BlockController[T <: TileController](props: BlockBehaviour.Proper
   }
 
   override def onRemove(state: BlockState, world: Level, pos: BlockPos, newState: BlockState, moving: Boolean): Unit = {
-    if (!world.isClientSide)
+    if (!world.isClientSide && !newState.is(this))
       getTE(world, pos).onBreak()
     super.onRemove(state, world, pos, newState, moving)
   }

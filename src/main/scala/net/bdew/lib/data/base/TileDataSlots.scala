@@ -44,20 +44,24 @@ trait TileDataSlots extends TileExtended with DataSlotContainer {
 
   def getDataSlotPacket: ClientboundBlockEntityDataPacket = {
     ClientboundBlockEntityDataPacket.create(this, (x: BlockEntity, registries) => {
-      NBT from { tag =>
-        doSave(UpdateKind.GUI, tag)
-        tag.putByte("_gui_", 1);
+      NBT.withRegistries(registries) {
+        NBT from { tag =>
+          doSave(UpdateKind.GUI, tag)
+          tag.putByte("_gui_", 1);
+        }
       }
     })
   }
 
   override def onDataPacket(net: Connection, pkt: ClientboundBlockEntityDataPacket, registries: HolderLookup.Provider): Unit = {
-    if (pkt.getTag != null && pkt.getTag.contains("_gui_", Tag.TAG_BYTE) && pkt.getTag.getByte("_gui_") == 1) {
-      doLoad(UpdateKind.GUI, pkt.getTag)
-    } else if (pkt.getTag != null && !pkt.getTag.isEmpty) {
-      // Same as TileExtended.onDataPacket; calling super here generates an
-      // illegal private abstract super-accessor in the trait interface.
-      handleClientUpdate.trigger(pkt.getTag)
+    NBT.withRegistries(registries) {
+      if (pkt.getTag != null && pkt.getTag.contains("_gui_", Tag.TAG_BYTE) && pkt.getTag.getByte("_gui_") == 1) {
+        doLoad(UpdateKind.GUI, pkt.getTag)
+      } else if (pkt.getTag != null && !pkt.getTag.isEmpty) {
+        // Same as TileExtended.onDataPacket; calling super here generates an
+        // illegal private abstract super-accessor in the trait interface.
+        handleClientUpdate.trigger(pkt.getTag)
+      }
     }
   }
 

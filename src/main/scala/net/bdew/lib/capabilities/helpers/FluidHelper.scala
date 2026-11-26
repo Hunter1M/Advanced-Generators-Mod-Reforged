@@ -65,7 +65,7 @@ object FluidHelper {
     } else FluidStack.EMPTY
   }
 
-  def blockFluidInteract(world: Level, pos: BlockPos, player: Player, hand: InteractionHand): Boolean = {
+  def blockFluidInteract(world: Level, pos: BlockPos, player: Player, hand: InteractionHand, side: Direction = null): Boolean = {
     val te = world.getBlockEntity(pos)
     val item = player.getItemInHand(hand)
 
@@ -74,8 +74,11 @@ object FluidHelper {
     val cont = item.copy()
     cont.setCount(1)
 
+    val blockCap = Option(world.getCapability(Capabilities.FluidHandler.BLOCK, pos, side))
+      .orElse(if (side != null) Option(world.getCapability(Capabilities.FluidHandler.BLOCK, pos, null)) else None)
+
     val resultStack = Option(cont.getCapability(Capabilities.FluidHandler.ITEM)).flatMap(itemCap =>
-      Option(world.getCapability(Capabilities.FluidHandler.BLOCK, pos, null)).flatMap(ourCap => {
+      blockCap.flatMap(ourCap => {
         val fluid = itemCap.drain(Int.MaxValue, FluidAction.SIMULATE)
         if (fluid.isEmpty) {
           val moved = pushFluid(ourCap, itemCap)

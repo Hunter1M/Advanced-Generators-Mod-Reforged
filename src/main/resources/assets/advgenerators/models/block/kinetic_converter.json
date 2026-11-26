@@ -1,8 +1,9 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "advgenerators:block/feoutput/main",
-    "casing": "advgenerators:block/feoutput/main",
+    "particle": "advgenerators:block/kineticconverter/tier1/side",
+    "side": "advgenerators:block/kineticconverter/tier1/side",
+    "end": "advgenerators:block/kineticconverter/tier1/end",
     "axis": "create:block/axis",
     "axis_top": "create:block/axis_top"
   },
@@ -11,48 +12,48 @@
       "from": [0, 0, 0],
       "to": [16, 16, 6],
       "faces": {
-        "down": { "texture": "#casing" },
-        "up": { "texture": "#casing" },
-        "north": { "texture": "#casing" },
-        "south": { "texture": "#casing" },
-        "west": { "texture": "#casing" },
-        "east": { "texture": "#casing" }
+        "down": { "texture": "#end" },
+        "up": { "texture": "#end" },
+        "north": { "texture": "#side" },
+        "south": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "east": { "texture": "#side" }
       }
     },
     {
       "from": [0, 0, 10],
       "to": [16, 16, 16],
       "faces": {
-        "down": { "texture": "#casing" },
-        "up": { "texture": "#casing" },
-        "north": { "texture": "#casing" },
-        "south": { "texture": "#casing" },
-        "west": { "texture": "#casing" },
-        "east": { "texture": "#casing" }
+        "down": { "texture": "#end" },
+        "up": { "texture": "#end" },
+        "north": { "texture": "#side" },
+        "south": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "east": { "texture": "#side" }
       }
     },
     {
       "from": [0, 0, 6],
       "to": [6, 16, 10],
       "faces": {
-        "down": { "texture": "#casing" },
-        "up": { "texture": "#casing" },
-        "north": { "texture": "#casing" },
-        "south": { "texture": "#casing" },
-        "west": { "texture": "#casing" },
-        "east": { "texture": "#casing" }
+        "down": { "texture": "#end" },
+        "up": { "texture": "#end" },
+        "north": { "texture": "#side" },
+        "south": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "east": { "texture": "#side" }
       }
     },
     {
       "from": [10, 0, 6],
       "to": [16, 16, 10],
       "faces": {
-        "down": { "texture": "#casing" },
-        "up": { "texture": "#casing" },
-        "north": { "texture": "#casing" },
-        "south": { "texture": "#casing" },
-        "west": { "texture": "#casing" },
-        "east": { "texture": "#casing" }
+        "down": { "texture": "#end" },
+        "up": { "texture": "#end" },
+        "north": { "texture": "#side" },
+        "south": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "east": { "texture": "#side" }
       }
     },
     {

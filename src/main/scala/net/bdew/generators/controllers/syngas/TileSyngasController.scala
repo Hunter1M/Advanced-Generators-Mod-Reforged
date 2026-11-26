@@ -61,6 +61,10 @@ class TileSyngasController(teType: BlockEntityType[_], pos: BlockPos, state: Blo
   val avgSyngasProduced: DataSlotMovingAverage = DataSlotMovingAverage("syngasProduced", this, 20)
   val avgHeatDelta: DataSlotMovingAverage = DataSlotMovingAverage("heatDelta", this, 20)
 
+  // Fractional work accumulators prevent per-tick rounding water loss and sub-1 mB/t stalls.
+  private var waterWork = 0D
+  private var syngasWork = 0D
+
   serverTick.listen(() => {
     var carbonUsed = 0D
     var syngasProduced = 0D
@@ -79,30 +83,48 @@ class TileSyngasController(teType: BlockEntityType[_], pos: BlockPos, state: Blo
       heatDelta += addHeat
     }
 
-    // Consume water to make steam
+    // Consume water to make steam (exact integer water mB to avoid per-tick ceil voiding)
     if (heat > cfg.workHeat() && waterTank.getFluidAmount > 0 && steamBuffer < cfg.internalTankCapacity() && heatingChambers > 0) {
-      val addSteam = Misc.min(
-        waterTank.getFluidAmount * cfg.waterSteamRatio(),
-        cfg.internalTankCapacity() - steamBuffer,
-        heatingChambers * cfg.heatingChamberThroughput() * (heat / cfg.maxHeat())
-      )
-      steamBuffer += addSteam
-      waterTank.drain((addSteam / cfg.waterSteamRatio()).ceil.toInt, FluidAction.EXECUTE)
+      val ratio = cfg.waterSteamRatio()
+      val steamSpace = cfg.internalTankCapacity() - steamBuffer
+      val tickWaterBudget = heatingChambers * cfg.heatingChamberThroughput() * (heat / cfg.maxHeat()) / ratio
+      waterWork = Math.min(waterWork + tickWaterBudget, Math.max(tickWaterBudget, 1D))
+      val waterToDrain = Misc.min(
+        waterTank.getFluidAmount.toDouble,
+        steamSpace / ratio,
+        waterWork
+      ).floor.toInt
+      if (waterToDrain > 0) {
+        val drained = waterTank.drain(waterToDrain, FluidAction.EXECUTE).getAmount
+        if (drained > 0) {
+          steamBuffer += drained * ratio
+          waterWork = Math.max(0D, waterWork - drained)
+        }
+      }
     }
 
-    // Consume steam and carbon to make syngas
-    if (steamBuffer > 0 && carbonBuffer > 0 && syngasTank.getFluidAmount < syngasTank.getCapacity && getControlStateWithDefault(ControlActions.mix, true)) {
-      val addSyngas = Misc.min[Double](
+    // Consume steam and carbon to make syngas (supports sub-1 mB/t throughput configs)
+    if (steamBuffer > 0 && carbonBuffer > 0 && mixingChambers > 0 && syngasTank.getFluidAmount < syngasTank.getCapacity && getControlStateWithDefault(ControlActions.mix, true)) {
+      val tickThroughput = cfg.mixingChamberThroughput() * mixingChambers
+      val maxByResources = Misc.min[Double](
         carbonBuffer / cfg.carbonPerMBSyngas(),
         steamBuffer / cfg.steamPerMBSyngas(),
-        syngasTank.getCapacity - syngasTank.getFluidAmount,
-        cfg.mixingChamberThroughput() * mixingChambers
-      ).floor.toInt
-      carbonBuffer -= addSyngas * cfg.carbonPerMBSyngas()
-      steamBuffer -= addSyngas * cfg.steamPerMBSyngas()
-      syngasTank.fill(new FluidStack(Fluids.syngas.source.get(), addSyngas), FluidAction.EXECUTE)
-      syngasProduced += addSyngas
-      carbonUsed += addSyngas * cfg.carbonPerMBSyngas()
+        syngasTank.getCapacity - syngasTank.getFluidAmount
+      )
+      if (maxByResources >= 1D) {
+        syngasWork = Math.min(syngasWork + tickThroughput, Math.max(tickThroughput, 1D))
+        val addSyngas = Math.min(maxByResources, syngasWork).floor.toInt
+        if (addSyngas > 0) {
+          val filled = syngasTank.fill(new FluidStack(Fluids.syngas.source.get(), addSyngas), FluidAction.EXECUTE)
+          if (filled > 0) {
+            carbonBuffer -= filled * cfg.carbonPerMBSyngas()
+            steamBuffer -= filled * cfg.steamPerMBSyngas()
+            syngasWork = Math.max(0D, syngasWork - filled)
+            syngasProduced += filled
+            carbonUsed += filled * cfg.carbonPerMBSyngas()
+          }
+        }
+      }
     }
 
     if (heat > 0) {

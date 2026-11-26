@@ -47,8 +47,9 @@ class BlockStates(gen: PackOutput, efh: ExistingFileHelper) extends BlockStateGe
             builder.build()
           })
         makeBlockItem(block, modelOff)
-      case block if BuiltInRegistries.BLOCK.getKey(block).getPath == "kinetic_converter" =>
-        val model = uncheckedModel("block/kinetic_converter")
+      case block if BuiltInRegistries.BLOCK.getKey(block).getPath.startsWith("kinetic_converter") =>
+        val path = BuiltInRegistries.BLOCK.getKey(block).getPath
+        val model = uncheckedModel("block/" + path)
         getVariantBuilder(block)
           .forAllStates(state => {
             val axis = state.getValue(BlockStateProperties.AXIS)

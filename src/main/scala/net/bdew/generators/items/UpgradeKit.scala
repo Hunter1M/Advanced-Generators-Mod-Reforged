@@ -6,7 +6,7 @@ import net.bdew.generators.registries.{Items, Recipes}
 import net.bdew.lib.PimpVanilla.pimpBlockReader
 import net.bdew.lib.multiblock.tile.TileController
 import net.minecraft.core.BlockPos
-import net.minecraft.sounds.SoundEvents
+import net.minecraft.sounds.{SoundEvents, SoundSource}
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.item.{Item, ItemStack}
@@ -37,7 +37,8 @@ class UpgradeKit extends Item(Items.upgradeKitProps) {
     val pos = ctx.getClickedPos
     val world = ctx.getLevel
 
-    if (ctx.getPlayer.isCrouching) return InteractionResult.PASS
+    val player = Option(ctx.getPlayer)
+    if (player.exists(_.isCrouching)) return InteractionResult.PASS
 
     val recipe = Recipes.upgrade.from(world.getRecipeManager).find(_.item == this).getOrElse({
       log.warn(s"No upgrade recipe found for ${BuiltInRegistries.ITEM.getKey(this)}")
@@ -62,9 +63,9 @@ class UpgradeKit extends Item(Items.upgradeKitProps) {
       controller.modulesChanged = true
     })
 
-    world.playSound(null, pos, SoundEvents.METAL_PLACE, ctx.getPlayer.getSoundSource, 1, 1)
+    world.playSound(null, pos, SoundEvents.METAL_PLACE, player.map(_.getSoundSource).getOrElse(SoundSource.BLOCKS), 1, 1)
 
-    if (!ctx.getPlayer.getAbilities.instabuild) {
+    if (!player.exists(_.getAbilities.instabuild)) {
       stack.shrink(1)
     }
 

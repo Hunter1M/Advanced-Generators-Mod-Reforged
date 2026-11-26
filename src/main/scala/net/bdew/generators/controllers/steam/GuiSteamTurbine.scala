@@ -18,7 +18,7 @@ class GuiSteamTurbine(container: ContainerSteamTurbine, playerInv: Inventory) ex
   val te: TileSteamTurbineController = container.te
   val background: Sprite = Texture(Generators.ModId, "textures/gui/turbine.png", Rect(0, 0, 176, 175))
 
-  val steamTexture: Sprite = Texture(IClientFluidTypeExtensions.of(Fluids.steam.source.get()).getStillTexture)
+  val steamTexture: Texture = Texture.block(IClientFluidTypeExtensions.of(Fluids.steam.source.get()).getStillTexture)
 
   override def init(): Unit = {
     initGui(176, 175)

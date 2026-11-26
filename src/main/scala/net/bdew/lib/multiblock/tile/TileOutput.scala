@@ -49,7 +49,10 @@ abstract class TileOutput[T <: OutputConfig](teType: BlockEntityType[_], pos: Bl
     getCore foreach { core =>
       val connections = (
         Direction.values()
-          filterNot { dir => core.modules.contains(getBlockPos.offset(dir.getNormal)) }
+          filterNot { dir =>
+            val neighbor = getBlockPos.offset(dir.getNormal)
+            neighbor == core.getBlockPos || core.modules.contains(neighbor)
+          }
           filter canConnectToFace
         ).toSet
       val known = core.outputFaces.filter(_._1.pos == getBlockPos).map(_._1.face).toSet

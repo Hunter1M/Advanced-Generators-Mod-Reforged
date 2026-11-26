@@ -1,10 +1,38 @@
 package net.bdew.lib.nbt
 
+import net.minecraft.core.{HolderLookup, RegistryAccess}
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.{CompoundTag, ListTag, Tag}
+import net.neoforged.fml.loading.FMLEnvironment
+import net.neoforged.neoforge.server.ServerLifecycleHooks
 
 import scala.language.implicitConversions
 
 object NBT {
+  private val activeRegistries = new ThreadLocal[HolderLookup.Provider]()
+  private lazy val builtinRegistries: HolderLookup.Provider =
+    RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY)
+
+  def withRegistries[T](registries: HolderLookup.Provider)(f: => T): T = {
+    val prev = activeRegistries.get()
+    if (registries != null) activeRegistries.set(registries)
+    try f
+    finally {
+      if (prev != null) activeRegistries.set(prev)
+      else activeRegistries.remove()
+    }
+  }
+
+  def currentRegistries: HolderLookup.Provider = {
+    val active = activeRegistries.get()
+    if (active != null) return active
+    val server = ServerLifecycleHooks.getCurrentServer
+    if (server != null) return server.registryAccess()
+    if (FMLEnvironment.dist.isClient) {
+      net.bdew.lib.Client.registryAccess.foreach(return _)
+    }
+    builtinRegistries
+  }
 
   class NBTSerialized(val value: Tag) extends AnyVal
 

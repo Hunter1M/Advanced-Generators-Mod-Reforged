@@ -1,6 +1,10 @@
 {
   "neoforge:conditions": [
     {
+      "type": "neoforge:mod_loaded",
+      "modid": "create"
+    },
+    {
       "type": "neoforge:item_exists",
       "item": "ic2:ingot_aluminium"
     }

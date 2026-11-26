@@ -9,6 +9,6 @@ object DataGeneration {
     val dataGenerator = ev.getGenerator
     val efh = ev.getExistingFileHelper
     dataGenerator.addProvider(ev.includeServer, new LootTableSimpleGenerator(dataGenerator.getPackOutput, LootContextParamSets.BLOCK, () => new BlockLootTablesSubProvider, ev.getLookupProvider))
-    dataGenerator.addProvider(ev.includeServer, new BlockStates(dataGenerator.getPackOutput, efh))
+    dataGenerator.addProvider(ev.includeClient, new BlockStates(dataGenerator.getPackOutput, efh))
   }
 }

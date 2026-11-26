@@ -8,6 +8,7 @@ import java.util
 
 object RotatedHelper {
   def getFacingFromEntity(ent: LivingEntity, validRotations: util.EnumSet[Direction], default: Direction): Direction = {
+    if (ent == null) return default
     val pitch = Math.round(ent.getXRot)
     val yaw = Mth.floor(ent.getYRot * 4.0F / 360.0F + 0.5D) & 3
     yaw match {
