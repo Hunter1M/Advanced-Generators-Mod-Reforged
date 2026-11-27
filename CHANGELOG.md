@@ -20,8 +20,50 @@ All notable changes to Advanced Generators Reforged are documented here.
 - **Ambient generator sound** (`advgenerators:generator`): Gas Turbine and Steam
   Turbine controllers now play a looping 3D positional hum when they actively
   hold FE and a player is nearby.
+- **Universal Wrench** (`advgenerators:wrench`): works across Create,
+  BuildCraft, IC2: Nostalgia, Mekanism, Forestry, vanilla, and other tech mods
+  (tagged in `c`, `neoforge`, `forge`, and `ic2` wrench tags plus isolated
+  Create & IC2 API hooks), with **Shift + Left-Click** instant pickup into your
+  inventory for any Advanced Generators block (respecting land-claim protection).
+- **Mekanism Gas Intake Valve** (`advgenerators:gas_input`): re-enabled for
+  1.21.1 NeoForge using Mekanism's `IChemicalHandler` and cached Rotary
+  Condensentrator recipe lookups so gaseous fuels (Hydrogen, Ethene, Steam, etc.)
+  feed directly into controllers.
+- **Modern Industrialization & Industrial Recrafted EU integration:** EU Emitter
+  modules (`eu_output_lv`–`iv`) now activate and expose native energy handlers
+  for IC2: Nostalgia, Modern Industrialization (`EnergyApi.SIDED`, chunk-load
+  safe), and Industrial Recrafted (`IRCapabilities.ENERGY_BLOCK`, with tier
+  burnout protection), complete with mod-specific crafting recipes and
+  `indrec:bio_fuel` turbine fuel support.
+- **Dynamic external fuel discovery:** Gas Turbines, JEI, and EMI now
+  automatically discover liquid fuels from BuildCraft Community Edition and
+  Modern Industrialization's runtime fuel registries (with `[Fuels]` config
+  overrides remaining highest priority).
+- **Modernized seamless multiblock textures:** refreshed block textures across
+  the mod with seamless connected edges (including inline Kinetic Converters).
+- **Automated JUnit 5 test suite & GitHub Actions CI:** verifies JSON/asset/tag
+  integrity, dedicated-server client-class & optional-mod bytecode isolation,
+  core math/precision, and 1.7.0.x save compatibility fixtures.
 
 ### Fixed
+
+- **Missing pickaxe & steam tags:** added `minecraft:mineable/pickaxe` covering
+  all controllers, modules, outputs, and Kinetic Converters, plus `neoforge:steam`
+  and `forge:steam` fluid tags alongside `c:steam`.
+- **Chunk-unload fuel/energy loss:** persisted module block IDs (`moduleKinds`)
+  alongside module positions on controllers so partial chunk unloads preserve
+  capacities, module limits, bridge topology, and stored fuel/FE without
+  force-loading chunks (fully compatible with existing saves).
+- **Menu validity, output-face cap & upgrade kit safety:** closed open machine
+  GUIs immediately when a block is broken/replaced or across dimensions,
+  strictly enforced the 6-output-face cap on external FE pulls, preserved output
+  configs across unloaded neighbor chunks, and made `UpgradeKit` reconnect
+  upgraded bridge modules before notifying neighbors without consuming the kit
+  on failure.
+- **Dedicated-server safety:** removed direct `Minecraft` references from
+  `RecipeReloadListener` and `ItemResource`.
+- **Removed duplicate legacy texture folders** (`textures/blocks` and
+  `textures/items`).
 
 - **Item output voiding:** fixed `RestrictedItemHandler` and `InventoryItemHandler`
   returning `ItemStack.EMPTY` when rejecting insertions, which caused hoppers and

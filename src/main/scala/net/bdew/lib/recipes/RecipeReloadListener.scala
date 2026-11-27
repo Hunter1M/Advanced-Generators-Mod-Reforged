@@ -50,7 +50,6 @@ object RecipeReloadListener {
 
   def recipesUpdated(event: RecipesUpdatedEvent): Unit = {
     clientRecipeManager = event.getRecipeManager
-    if (Client.minecraft.level != null)
-      onClientRecipeUpdate.trigger(clientRecipeManager, Client.minecraft.level.registryAccess())
+    Client.registryAccessRaw.foreach(onClientRecipeUpdate.trigger(clientRecipeManager, _))
   }
 }

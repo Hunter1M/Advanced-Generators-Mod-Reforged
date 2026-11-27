@@ -1,9 +1,8 @@
 package net.bdew.generators.integration.ic2c
 
-import ic2.api.energy.EnergyNet
-
 sealed case class IC2Tier(number: Int, name: String) {
-  lazy val maxPower: Double = EnergyNet.instance.getPowerFromTier(number)
+  val maxPowerLong: Long = 8L << (2 * number)
+  val maxPower: Double = maxPowerLong.toDouble
 }
 
 object IC2Tier {

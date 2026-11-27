@@ -1,0 +1,16 @@
+{
+  power: {
+    stored: 75000000.5d
+  },
+  maxFEPerTick: 2500.0f,
+  burnTime: 2.25f,
+  fuelConsumptionMultiplier: 1.35f,
+  modules: [
+    {x: -4, y: 70, z: 12},
+    {x: -3, y: 70, z: 12}
+  ],
+  moduleKinds: [
+    {x: -4, y: 70, z: 12, id: "advgenerators:power_capacitor_tier3"},
+    {x: -3, y: 70, z: 12, id: "advgenerators:turbine_tier5"}
+  ]
+}

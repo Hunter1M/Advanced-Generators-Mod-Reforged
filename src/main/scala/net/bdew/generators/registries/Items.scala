@@ -1,6 +1,7 @@
 package net.bdew.generators.registries
 
 import net.bdew.generators.items.UpgradeKit
+import net.bdew.generators.items.wrench.UniversalWrench
 import net.bdew.lib.managers.ItemManager
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.Item
@@ -35,6 +36,8 @@ object Items extends ItemManager {
 
   register("capacitor_kit_tier2", () => new UpgradeKit)
   register("capacitor_kit_tier3", () => new UpgradeKit)
+
+  val wrench: RegistryObject[UniversalWrench] = register("wrench", () => new UniversalWrench)
 
   creativeTabs.registerTab(
     "main",

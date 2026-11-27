@@ -66,6 +66,9 @@ trait TileDataSlots extends TileExtended with DataSlotContainer {
   }
 
   override def isEntityInRange(entity: Entity, range: Double): Boolean =
-    getWorldObject.getBlockEntity(getBlockPos) == this &&
-      entity.distanceToSqr(getBlockPos.getX + 0.5D, getBlockPos.getY + 0.5D, getBlockPos.getZ + 0.5D) <= 64.0D
+    !isRemoved &&
+      getWorldObject != null &&
+      entity.level() == getWorldObject &&
+      getWorldObject.getBlockEntity(getBlockPos) == this &&
+      entity.distanceToSqr(getBlockPos.getX + 0.5D, getBlockPos.getY + 0.5D, getBlockPos.getZ + 0.5D) <= range
 }

@@ -23,12 +23,20 @@ Advanced Generators Reforged is a port of Advanced Generators to **Minecraft 1.2
   (`kotori_scala`).
 - **Energy outputs:**
   - FE / RF through the NeoForge Energy capability (`fe_output`)
-  - IC2: Nostalgia EU (`eu_output_lv` ... `eu_output_iv`)
-  - Mekanism Joules (`joules_output`)
+  - EU (`eu_output_lv` ... `eu_output_iv`) for **IC2: Nostalgia**, **Modern Industrialization**, and **Industrial Recrafted**
+  - Mekanism Joules (`joules_output`) and **Mekanism Gas Intake Valve** (`gas_input`)
   - Electrodynamics Joules (`electrodynamics_output`)
   - BuildCraft Community Edition MJ (`mj_output`)
-  - Create rotation / stress units through the standalone `kinetic_converter`
-    block (FE -> rotation)
+  - Create rotation / stress units through **4 tiers of Kinetic Converters**
+    (`kinetic_converter` through `kinetic_converter_tier4`: 4,096 to 262,144 SU
+    at 256 RPM), working both standalone and directly connected inside
+    multiblocks with seamless connected textures
+- **Universal Wrench (`advgenerators:wrench`):** Works across Create,
+  BuildCraft, IC2: Nostalgia, Mekanism, Forestry, and generic rotatable blocks,
+  plus **Shift + Left-Click** to instantly pick up any Advanced Generators
+  block directly into your inventory.
+- **Ambient 3D turbine audio:** Active Gas and Steam Turbines play a looping
+  spatial hum (`advgenerators:generator`) within 16 blocks.
 - **Fuel configuration.** The `[Fuels]` section in
   `config/advgenerators-common.toml` lets you add fuels from any mod and tune
   existing values:
@@ -38,10 +46,9 @@ Advanced Generators Reforged is a port of Advanced Generators to **Minecraft 1.2
     `"#c:fuel_light=3000"`.
   - Config entries override matching datapack fuel recipes.
 - **Optional recipe viewers and tooltip overlays:** JEI and EMI recipe
-  categories for turbine fuels, steam, syngas, upgrades, and heat exchanger
+  categories for turbine fuels (including dynamically discovered BuildCraft and
+  Modern Industrialization fuels), steam, syngas, upgrades, and heat exchanger
   recipes; Jade and The One Probe overlays for controller and module status.
-- **Optional integration that is disabled:** Mekanism gas input. Its sources
-  are kept in `port-disabled/`.
 
 ## Building
 

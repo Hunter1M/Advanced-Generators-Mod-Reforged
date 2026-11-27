@@ -1,5 +1,6 @@
 {
-  "parent": "advgenerators:block/kinetic_converter",
+  "loader": "advgenerators:multiblock_model",
+  "parent": "advgenerators:block/kinetic_converter_base",
   "textures": {
     "particle": "advgenerators:block/kineticconverter/tier4/side",
     "side": "advgenerators:block/kineticconverter/tier4/side",

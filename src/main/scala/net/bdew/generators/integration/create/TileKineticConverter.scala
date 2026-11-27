@@ -2,8 +2,9 @@ package net.bdew.generators.integration.create
 
 import com.simibubi.create.content.kinetics.base.GeneratingKineticBlockEntity
 import com.simibubi.create.foundation.blockEntity.behaviour.BlockEntityBehaviour
-import net.bdew.generators.config.Config
-import net.minecraft.core.{BlockPos, HolderLookup}
+import net.bdew.generators.controllers.CIPowerAccess
+import net.bdew.lib.multiblock.tile.{TileController, TileModule, TileOutput}
+import net.minecraft.core.{BlockPos, Direction, HolderLookup}
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraft.world.level.block.state.BlockState
@@ -76,9 +77,47 @@ class TileKineticConverter(teType: BlockEntityType[_], pos: BlockPos, state: Blo
     }
   }
 
+  private def pullFromAdjacentMultiblock(): Unit = {
+    val space = buffer.getMaxEnergyStored - buffer.getEnergyStored
+    if (space <= 0 || level == null) return
+    val maxPull = Math.min(space, Math.min(cfg.buffer().toLong, cfg.fePerTick().toLong * 4L).toInt)
+    if (maxPull <= 0) return
+
+    var remaining = maxPull
+    var pulledAny = false
+    for (dir <- Direction.values() if remaining > 0) {
+      val neighborPos = worldPosition.relative(dir)
+      if (level.isLoaded(neighborPos)) {
+        val powerSource: Option[CIPowerAccess] = level.getBlockEntity(neighborPos) match {
+          case ctrl: TileController with CIPowerAccess => Some(ctrl)
+          // Skip output modules (like Flux Generator) so their face redstone config & tracking remain authoritative.
+          case _: TileOutput[_] => None
+          case mod: TileModule => mod.getCore.collect { case p: CIPowerAccess => p }
+          case _ => None
+        }
+        powerSource.foreach { core =>
+          val wholeAvailable = Math.min(remaining.toDouble, Math.max(0D, core.power.stored.floor))
+          if (wholeAvailable >= 1D) {
+            val acceptedSim = buffer.receiveEnergy(wholeAvailable.toInt, true)
+            if (acceptedSim > 0) {
+              val extracted = core.power.extract(acceptedSim.toDouble, false).floor.toInt
+              if (extracted > 0) {
+                buffer.receiveEnergy(extracted, false)
+                remaining -= extracted
+                pulledAny = true
+              }
+            }
+          }
+        }
+      }
+    }
+    if (pulledAny) setChanged()
+  }
+
   override def tick(): Unit = {
     super.tick()
     if (level != null && !level.isClientSide) {
+      pullFromAdjacentMultiblock()
       val cost = cfg.fePerTick()
       // Hysteresis: start with up to a 2-tick reserve (capped to buffer capacity so valid small buffers can still start).
       val startThreshold = Math.min(buffer.getMaxEnergyStored, Math.min(cost.toLong * 2L, Int.MaxValue.toLong).toInt)

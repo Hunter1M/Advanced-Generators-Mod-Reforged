@@ -2,7 +2,7 @@ package net.bdew.lib.multiblock.block
 
 import net.bdew.lib.block.HasTETickingServer
 import net.bdew.lib.multiblock.tile.{TileController, TileModule}
-import net.bdew.lib.render.connected.ConnectedTextureBlock
+import net.bdew.lib.render.connected.{ConnectableAuxBlock, ConnectedTextureBlock}
 import net.minecraft.core.{BlockPos, Direction}
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
@@ -36,7 +36,8 @@ abstract class BlockController[T <: TileController](props: BlockBehaviour.Proper
   }
 
   override def canConnect(world: BlockGetter, origin: BlockPos, target: BlockPos): Boolean =
-    getTE(world, origin).exists(_.modules.contains(target))
+    getTE(world, origin).exists(_.modules.contains(target)) ||
+      world.getBlockState(target).getBlock.isInstanceOf[ConnectableAuxBlock]
 
   override def useItemOn(stack: ItemStack, state: BlockState, world: Level, pos: BlockPos, player: Player, hand: InteractionHand, hit: BlockHitResult): ItemInteractionResult = {
     if (player.isCrouching) return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION

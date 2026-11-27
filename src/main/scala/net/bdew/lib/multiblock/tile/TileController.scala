@@ -4,15 +4,18 @@ import net.bdew.lib.BdLib
 import net.bdew.lib.PimpVanilla._
 import net.bdew.lib.data.base.{TileDataSlotsTicking, UpdateKind}
 import net.bdew.lib.multiblock.block.BlockModule
-import net.bdew.lib.multiblock.data.DataSlotPosSet
+import net.bdew.lib.multiblock.data.{DataSlotModuleKinds, DataSlotPosSet}
 import net.bdew.lib.multiblock.{ModuleType, MultiblockMachineConfig, ResourceProvider, Tools}
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.{BlockPos, Direction}
 import net.minecraft.world.entity.player.Player
+import net.minecraft.world.level.block.Block
 
 import scala.reflect.ClassTag
 
 trait TileController extends TileDataSlotsTicking {
   val modules: DataSlotPosSet = new DataSlotPosSet("modules", this).setUpdate(UpdateKind.WORLD, UpdateKind.SAVE)
+  val moduleKinds: DataSlotModuleKinds = new DataSlotModuleKinds("moduleKinds", this).setUpdate(UpdateKind.SAVE)
 
   def resources: ResourceProvider
   def cfg: MultiblockMachineConfig
@@ -21,20 +24,58 @@ trait TileController extends TileDataSlotsTicking {
   var revalidateOnNextTick = true
   var modulesChanged = true
 
-  def getNumOfModules(kind: ModuleType): Int = getModuleTiles[TileModule].count(_.kind == kind)
+  def hasUnloadedModule: Boolean =
+    getLevel != null && modules.exists(pos => !getLevel.isLoaded(pos))
 
-  def getModuleTiles[T: ClassTag]: Set[T] = modules.flatMap(pos => getLevel.getTileSafe[T](pos)).toSet
+  def hasUnknownUnloadedModule: Boolean =
+    getLevel != null && modules.exists(pos => !getLevel.isLoaded(pos) && !moduleKinds.contains(pos))
 
-  def getModuleBlocks[T: ClassTag]: Map[BlockPos, T] = modules.flatMap(pos => getLevel.getBlockSafe[T](pos) map (pos -> _)).toMap
+  def getBlockForModule(pos: BlockPos): Option[Block] = {
+    if (getLevel != null && getLevel.isLoaded(pos)) {
+      val block = getLevel.getBlockState(pos).getBlock
+      val key = BuiltInRegistries.BLOCK.getKey(block)
+      if (key != null) moduleKinds.put(pos, key)
+      Some(block)
+    } else {
+      moduleKinds.get(pos).flatMap(id => {
+        val opt = BuiltInRegistries.BLOCK.getOptional(id)
+        if (opt.isPresent) Some(opt.get()) else None
+      })
+    }
+  }
 
-  def getModulePositions(block: BlockModule[_]): Set[BlockPos] = modules.filter(pos => getLevel.getBlockState(pos).getBlock == block).toSet
+  def getNumOfModules(kind: ModuleType): Int = modules.count { pos =>
+    getBlockForModule(pos) match {
+      case Some(bm: BlockModule[_]) => bm.kind == kind
+      case _ => getLevel != null && getLevel.isLoaded(pos) && getLevel.getTileSafe[TileModule](pos).exists(_.kind == kind)
+    }
+  }
+
+  def getModuleTiles[T: ClassTag]: Set[T] =
+    if (getLevel == null) Set.empty
+    else modules.filter(getLevel.isLoaded).flatMap(pos => getLevel.getTileSafe[T](pos)).toSet
+
+  def getModuleBlocks[T: ClassTag](implicit ct: ClassTag[T]): Map[BlockPos, T] =
+    modules.flatMap { pos =>
+      getBlockForModule(pos).collect {
+        case b if ct.runtimeClass.isInstance(b) => pos -> b.asInstanceOf[T]
+      }
+    }.toMap
+
+  def getModulePositions(block: BlockModule[_]): Set[BlockPos] =
+    modules.filter(pos => getBlockForModule(pos).contains(block)).toSet
 
   def onModulesChanged(): Unit
   def onClick(player: Player): Unit
 
   def moduleConnected(module: TileModule): Boolean = {
     if (acceptNewModules) {
-      modules.add(module.getBlockPos)
+      val pos = module.getBlockPos
+      modules.add(pos)
+      if (getLevel != null && getLevel.isLoaded(pos)) {
+        val key = BuiltInRegistries.BLOCK.getKey(getLevel.getBlockState(pos).getBlock)
+        if (key != null) moduleKinds.put(pos, key)
+      }
       sendUpdateToClients()
       modulesChanged = true
       true
@@ -43,6 +84,7 @@ trait TileController extends TileDataSlotsTicking {
 
   def moduleRemoved(module: TileModule): Unit = {
     modules.remove(module.getBlockPos)
+    moduleKinds.remove(module.getBlockPos)
     sendUpdateToClients()
     revalidateOnNextTick = true
     modulesChanged = true
@@ -52,17 +94,23 @@ trait TileController extends TileDataSlotsTicking {
     acceptNewModules = false
     getModuleTiles[TileModule].foreach(_.coreRemoved())
     modules.clear()
+    moduleKinds.clear()
   }
 
   def validateModules(): Unit = {
     if (getLevel == null) return
-    val hasUnloadedModule = modules.exists(x => !getLevel.isLoaded(x))
     modules.filter(x => {
       getLevel.isLoaded(x) && (getLevel.getTileSafe[TileModule](x).isEmpty || getLevel.getBlockSafe[BlockModule[TileModule]](x).isEmpty)
     }).foreach(x => {
       BdLib.logWarn("Block at %s is not a valid module, removing from machine %s at %s", x, this.getClass.getSimpleName, getBlockPos)
       modules.remove(x)
+      moduleKinds.remove(x)
     })
+    // Record block IDs for all currently loaded modules so future chunk unloads preserve capacities.
+    modules.filter(getLevel.isLoaded).foreach { pos =>
+      val key = BuiltInRegistries.BLOCK.getKey(getLevel.getBlockState(pos).getBlock)
+      if (key != null) moduleKinds.put(pos, key)
+    }
     // A module can load before the controller's chunk (or be placed while the
     // controller chunk is unloaded). Give adjacent modules a chance to attach
     // before pruning the module set.
@@ -73,21 +121,30 @@ trait TileController extends TileDataSlotsTicking {
           getLevel.getTileSafe[TileModule](neighborPos).foreach(_.tryConnect())
       }
     }
-    val reachable = Tools.findReachableModules(getLevel, getBlockPos)
+    val reachable = Tools.findReachableModules(getLevel, getBlockPos, modules.toSet)
     // A controller can be replaced without its modules being broken; re-adopt
     // modules that still point at this controller position.
-    if (acceptNewModules)
-      modules ++= reachable
-    // Do not prune modules when part of the multiblock spans an unloaded chunk.
-    if (!hasUnloadedModule) {
-      val toRemove = modules
-        .filter(pos => getLevel.isLoaded(pos) && !reachable.contains(pos))
-        .flatMap(pos => getLevel.getTileSafe[TileModule](pos))
+    if (acceptNewModules) {
+      for (pos <- reachable) {
+        modules.add(pos)
+        if (getLevel.isLoaded(pos)) {
+          val key = BuiltInRegistries.BLOCK.getKey(getLevel.getBlockState(pos).getBlock)
+          if (key != null) moduleKinds.put(pos, key)
+        }
+      }
+    }
+    // Prune loaded modules that are no longer reachable even across known unloaded bridges.
+    // Never prune unloaded positions themselves; they will validate when their chunk reloads.
+    val toRemove = modules
+      .filter(pos => getLevel.isLoaded(pos) && !reachable.contains(pos))
+      .flatMap(pos => getLevel.getTileSafe[TileModule](pos))
+    if (toRemove.nonEmpty) {
       acceptNewModules = false
       toRemove.foreach(moduleRemoved)
       toRemove.foreach(_.coreRemoved())
       acceptNewModules = true
     }
+    moduleKinds.retainAll(modules)
     modulesChanged = true
     for {
       mpos <- modules if getLevel.isLoaded(mpos)

@@ -1,0 +1,13 @@
+{
+  power: {
+    stored: 25000000.0f
+  },
+  maxFEPerTick: 1500.0f,
+  burnTime: 4.5f,
+  fuelConsumptionMultiplier: 1.85f,
+  modules: [
+    {x: 10, y: 64, z: 20},
+    {x: 11, y: 64, z: 20},
+    {x: 12, y: 64, z: 20}
+  ]
+}

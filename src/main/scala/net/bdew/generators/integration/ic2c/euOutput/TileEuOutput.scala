@@ -1,20 +1,26 @@
 package net.bdew.generators.integration.ic2c.euOutput
 
-import ic2.api.energy.EnergyNet
-import ic2.api.energy.tile.{IEnergyAcceptor, IEnergySource}
 import net.bdew.generators.config.Config
 import net.bdew.generators.controllers.CIPowerAccess
 import net.bdew.generators.integration.ic2c.IC2Tier
+import net.bdew.generators.integration.indrec.IndustrialRecraftedIntegration
 import net.bdew.generators.registries.Modules
 import net.bdew.lib.multiblock.ModuleType
 import net.bdew.lib.multiblock.data.OutputConfigPower
 import net.bdew.lib.multiblock.interact.CIPowerOutput
-import net.bdew.lib.multiblock.tile.{RSControllableOutput, TileController, TileOutput, TileOutputTracker}
+import net.bdew.lib.multiblock.tile.{RSControllableOutput, TileOutput, TileOutputTracker}
 import net.minecraft.core.{BlockPos, Direction}
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraft.world.level.block.state.BlockState
 
-class TileEuOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockState, tier: IC2Tier) extends TileOutput[OutputConfigPower](teType, pos, state) with RSControllableOutput with IEnergySource {
+/**
+ * Shared EU output module supporting IC2: Nostalgia (via TileEuOutputIc2),
+ * Modern Industrialization (via EnergyApi.SIDED), and Industrial Recrafted
+ * (via IRCapabilities.ENERGY_BLOCK) without requiring any single EU mod at runtime.
+ */
+class TileEuOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockState, val tier: IC2Tier)
+  extends TileOutput[OutputConfigPower](teType, pos, state) with RSControllableOutput {
+
   val kind: ModuleType = Modules.powerOutput
 
   override def getCore: Option[CIPowerOutput with CIPowerAccess] = getCoreAs[CIPowerOutput with CIPowerAccess]
@@ -24,83 +30,63 @@ class TileEuOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockState,
 
   val outputTracker: TileOutputTracker[OutputConfigPower] = new TileOutputTracker(this, _.updateAvg(_))
 
-  private var addedToNetwork = false
-
-  private def addToNetwork(): Unit = {
-    if (!addedToNetwork && getLevel != null && !getLevel.isClientSide) {
-      EnergyNet.instance.addBlockEntityTile(this)
-      addedToNetwork = true
-    }
-  }
-
-  private def removeFromNetwork(): Unit = {
-    if (addedToNetwork) {
-      EnergyNet.instance.removeTile(this)
-      addedToNetwork = false
-    }
-  }
-
-  override def onLoad(): Unit = {
-    super.onLoad()
-    addToNetwork()
-  }
-
-  override def setRemoved(): Unit = {
-    removeFromNetwork()
-    super.setRemoved()
-  }
-
-  override def onChunkUnloaded(): Unit = {
-    removeFromNetwork()
-    super.onChunkUnloaded()
-  }
-
   def ratio: Double = Config.Integration.IC2.ratio()
-  def facing: Direction = getBlockState.getBlock.asInstanceOf[BlockEuOutput].getFacing(getLevel.getBlockState(getBlockPos))
 
-  override def getSourceTier: Int = tier.number
+  def facing: Direction = {
+    val st = if (getLevel != null) getLevel.getBlockState(getBlockPos) else getBlockState
+    st.getBlock match {
+      case b: BlockEuOutput => b.getFacing(st)
+      case _ => getBlockState.getBlock.asInstanceOf[BlockEuOutput].getFacing(getBlockState)
+    }
+  }
 
-  override def getOfferedEnergy: Double = {
+  def isOutputEnabledForFacing: Boolean = {
+    getCore.isDefined && getCfg(facing).exists(checkCanOutput)
+  }
+
+  def availableEu: Long = {
+    if (ratio <= 0D) return 0L
     val out = for {
       core <- getCore
       cfg <- getCfg(facing) if checkCanOutput(cfg)
-    } yield (core.power.stored * ratio).floor
-    Math.min(out.getOrElse(0D), tier.maxPower)
+    } yield Math.floor(core.power.stored * ratio).toLong
+    Math.min(Math.max(0L, out.getOrElse(0L)), tier.maxPowerLong)
   }
 
-  private def refreshNetwork(): Unit = {
-    if (addedToNetwork && getLevel != null && !getLevel.isClientSide) {
-      EnergyNet.instance.removeTile(this)
-      EnergyNet.instance.addBlockEntityTile(this)
+  def totalStoredEu: Long = {
+    if (ratio <= 0D) 0L
+    else getCore.map(c => Math.max(0L, Math.floor(c.power.stored * ratio).toLong)).getOrElse(0L)
+  }
+
+  def totalCapacityEu: Long = {
+    if (ratio <= 0D) 0L
+    else getCore.map(c => Math.max(0L, Math.floor(c.power.capacity * ratio).toLong)).getOrElse(0L)
+  }
+
+  def extractEu(maxEu: Long, simulate: Boolean): Long = {
+    if (maxEu <= 0L || ratio <= 0D) return 0L
+    val toTake = Math.min(maxEu, availableEu)
+    if (toTake <= 0L) return 0L
+    if (!simulate) {
+      getCore.foreach(c => c.power.extract(toTake.toDouble / ratio, false))
+      outputTracker.track(facing, toTake.toFloat)
     }
+    toTake
   }
-
-  override def connect(target: TileController): Unit = {
-    super.connect(target)
-    refreshNetwork()
-  }
-
-  override def coreRemoved(): Unit = {
-    super.coreRemoved()
-    refreshNetwork()
-  }
-
-  override def drawEnergy(amount: Double): Unit = {
-    if (ratio > 0)
-      getCore.foreach(c => c.power.extract(amount / ratio, false))
-    outputTracker.track(facing, amount.toFloat)
-  }
-
-  override def emitsEnergyTo(acceptor: IEnergyAcceptor, direction: Direction): Boolean =
-    getCore.isDefined && facing == direction
 
   override def canConnectToFace(d: Direction): Boolean =
     d == facing
 
   def facingChanged(): Unit = {
     doRescanFaces()
-    refreshNetwork()
+    if (getLevel != null && !getLevel.isClientSide) {
+      getLevel.invalidateCapabilities(getBlockPos)
+    }
   }
 
-  override def doOutput(face: Direction, cfg: OutputConfigPower): Unit = {}
+  override def doOutput(face: Direction, cfg: OutputConfigPower): Unit = {
+    if (face == facing && checkCanOutput(cfg) && IndustrialRecraftedIntegration.isAvailable) {
+      IndustrialRecraftedIntegration.push(this)
+    }
+  }
 }

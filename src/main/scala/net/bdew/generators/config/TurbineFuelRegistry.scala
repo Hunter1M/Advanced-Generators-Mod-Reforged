@@ -1,5 +1,6 @@
 package net.bdew.generators.config
 
+import net.bdew.generators.integration.ExternalFuels
 import net.bdew.generators.recipes.LiquidFuelRecipe
 import net.bdew.generators.registries.Recipes
 import net.bdew.lib.recipes.RecipeReloadListener
@@ -8,7 +9,7 @@ import net.minecraft.core.registries.{BuiltInRegistries, Registries}
 import net.minecraft.resources.ResourceLocation
 import net.minecraft.tags.{FluidTags, TagKey}
 import net.minecraft.world.item.crafting.RecipeManager
-import net.minecraft.world.level.material.Fluid
+import net.minecraft.world.level.material.{Fluid, Fluids => VanillaFluids}
 import net.neoforged.neoforge.fluids.FluidStack
 import org.apache.logging.log4j.LogManager
 
@@ -31,6 +32,7 @@ object TurbineFuelRegistry {
 
   def refreshRecipes(manager: RecipeManager, ra: RegistryAccess): Unit = {
     recipes = Recipes.liquidFuel.from(manager).toSet
+    ExternalFuels.clearCache()
     // Fuels can depend on tags/fluids from other mods, so refresh after recipes too.
     refreshConfig()
   }
@@ -42,6 +44,7 @@ object TurbineFuelRegistry {
 
   /** Re-read the [Fuels] config section. Safe to call from config loading/reloading events. */
   def refreshConfig(): Unit = {
+    ExternalFuels.clearCache()
     try {
       multiplier = Config.Fuels.multiplier()
       configuredFuels = Config.Fuels.values().asScala.toList.flatMap(parseEntry)
@@ -106,14 +109,38 @@ object TurbineFuelRegistry {
     ensureConfig()
     val base = configuredFuels.find(_.matches(f)).map(_.value)
       .orElse(recipes.find(_.input.matches(f)).map(_.fePerMb))
-      .getOrElse(0.0F)
+      .getOrElse(ExternalFuels.fePerMb(f))
     val result = base * multiplier
     if (result.isFinite && result > 0.0F) result else 0.0F
+  }
+
+  /**
+   * Discovers additional source fluids with positive effective fuel values
+   * (from dynamic BuildCraft/MI registries or custom [Fuels] config entries)
+   * that are not already represented by datapack recipes. Used by JEI and EMI.
+   */
+  def discoveredExtraFuels(existingRecipes: Iterable[LiquidFuelRecipe]): List[(Fluid, Float)] = {
+    ensureConfig()
+    val covered = existingRecipes.flatMap(_.input.fluids).toSet
+    BuiltInRegistries.FLUID.asScala
+      .filter(f => f != null && f != VanillaFluids.EMPTY && !covered.contains(f) && f.isSource(f.defaultFluidState()))
+      .flatMap { f =>
+        val value = getFuelValue(f)
+        if (value > 0F) Some(f -> value) else None
+      }
+      .toList
+      .sortBy { case (_, v) => -v }
   }
 
   /** All currently known fuel values, for commands/debugging. */
   def knownValues: Map[String, Float] = {
     ensureConfig()
+    val dynamicValues = BuiltInRegistries.FLUID.asScala
+      .filter(f => f != null && f != VanillaFluids.EMPTY && f.isSource(f.defaultFluidState()))
+      .flatMap { f =>
+        val ext = ExternalFuels.fePerMb(f)
+        if (ext > 0F) Some(BuiltInRegistries.FLUID.getKey(f).toString -> ext) else None
+      }.toMap
     val recipeValues = recipes.flatMap(r => r.input.fluids.map(f => BuiltInRegistries.FLUID.getKey(f).toString -> r.fePerMb)).toMap
     // Reverse so earlier entries win (matching getFuelValue's first-match-wins precedence).
     val configValues = configuredFuels.reverse.map { cfg =>
@@ -122,6 +149,6 @@ object TurbineFuelRegistry {
         .getOrElse("<invalid>")
       key -> cfg.value
     }.toMap
-    (recipeValues ++ configValues).view.mapValues(_ * multiplier).toMap
+    (dynamicValues ++ recipeValues ++ configValues).view.mapValues(_ * multiplier).toMap
   }
 }

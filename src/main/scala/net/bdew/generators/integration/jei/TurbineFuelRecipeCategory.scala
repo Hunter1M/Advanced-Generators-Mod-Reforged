@@ -8,10 +8,11 @@ import mezz.jei.api.recipe.category.IRecipeCategory
 import mezz.jei.api.recipe.{IFocusGroup, RecipeIngredientRole, RecipeType}
 import mezz.jei.api.registration.IRecipeRegistration
 import net.bdew.generators.Generators
+import net.bdew.generators.config.TurbineFuelRegistry
 import net.bdew.generators.recipes.LiquidFuelRecipe
 import net.bdew.generators.registries.{Machines, Recipes}
 import net.bdew.lib.Text
-import net.bdew.lib.recipes.RecipeReloadListener
+import net.bdew.lib.recipes.{FluidIngredient, GenIngredient, RecipeReloadListener}
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceLocation
@@ -54,10 +55,26 @@ object TurbineFuelRecipeCategory extends IRecipeCategory[LiquidFuelRecipe] {
     util.Collections.emptyList()
 
   def initRecipes(registration: IRecipeRegistration): Unit = {
-    val all = Option(RecipeReloadListener.clientRecipeManager)
+    val datapack = Option(RecipeReloadListener.clientRecipeManager)
       .map(Recipes.liquidFuel.from)
       .getOrElse(Nil)
       .filter(_.input.fluids.nonEmpty)
+
+    val effectiveDatapack = datapack.flatMap { recipe =>
+      val effective = recipe.input.fluids.headOption.map(TurbineFuelRegistry.getFuelValue).getOrElse(recipe.fePerMb)
+      if (effective > 0F) Some(new LiquidFuelRecipe(recipe.id, recipe.input, effective))
+      else None
+    }
+
+    val dynamicExtras = TurbineFuelRegistry.discoveredExtraFuels(datapack).zipWithIndex.map { case ((fluid, fePerMb), idx) =>
+      new LiquidFuelRecipe(
+        Generators.rl(s"jei/turbine_fuel_dynamic/$idx"),
+        FluidIngredient(Set(GenIngredient.of(fluid))),
+        fePerMb
+      )
+    }
+
+    val all = effectiveDatapack ++ dynamicExtras
     ids.clear()
     all.zipWithIndex.foreach { case (recipe, index) =>
       ids.put(recipe, Generators.rl(s"jei/turbine_fuel/$index"))

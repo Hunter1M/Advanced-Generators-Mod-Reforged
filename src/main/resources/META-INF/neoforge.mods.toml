@@ -40,6 +40,20 @@ ordering = "AFTER"
 side = "BOTH"
 
 [[dependencies.advgenerators]]
+modId = "modern_industrialization"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.advgenerators]]
+modId = "indrec"
+type = "optional"
+versionRange = "[0,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.advgenerators]]
 modId = "mekanism"
 type = "optional"
 versionRange = "[0,)"

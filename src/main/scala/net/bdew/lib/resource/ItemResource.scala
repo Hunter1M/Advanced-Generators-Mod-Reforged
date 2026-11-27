@@ -10,12 +10,11 @@ import net.neoforged.api.distmarker.{Dist, OnlyIn}
 import net.minecraft.core.registries.BuiltInRegistries
 
 case class ItemResource(item: Item) extends ResourceKind {
-  override def getTexture: Texture = {
-    Texture.block(Client.minecraft.getItemRenderer.getItemModelShaper.getItemModel(item).getParticleIcon)
-  }
+  @OnlyIn(Dist.CLIENT)
+  override def getTexture: Texture = Client.itemParticleTexture(item)
 
   @OnlyIn(Dist.CLIENT)
-  override def getColor: Color = Color.fromInt(Client.itemColors.getColor(makeStack(1), 0))
+  override def getColor: Color = Client.itemColor(makeStack(1), 0)
 
   override def getName: Component = item.getDescription
 

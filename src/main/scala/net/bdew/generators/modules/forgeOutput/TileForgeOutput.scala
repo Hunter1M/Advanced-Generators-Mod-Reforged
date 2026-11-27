@@ -28,11 +28,13 @@ class TileForgeOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockSta
   def powerSourceForSide(side: Direction): Option[IEnergyStorage] =
     getCore.flatMap(core =>
       getCfg(side) match {
-        // Before the output face is registered, allow the capability so a
-        // neighbouring cable can discover this block. Once a face config
-        // exists, respect its redstone state.
-        case Some(cfg) if !checkCanOutput(cfg) => None
-        case _ => Some(core.powerOutput)
+        case Some(cfg) if checkCanOutput(cfg) => Some(core.powerOutput)
+        case Some(_) => None
+        // Before the output face is registered, only allow capability discovery
+        // when the controller still has room for a new output face; strictly
+        // enforce the maxOutputs limit once all faces are allocated.
+        case None if core.outputFaces.size < core.maxOutputs => Some(core.powerOutput)
+        case None => None
       }
     )
 

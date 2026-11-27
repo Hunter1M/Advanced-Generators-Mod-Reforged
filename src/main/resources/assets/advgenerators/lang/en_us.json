@@ -1,5 +1,6 @@
 {
   "block.advgenerators.fluid_input": "Fluid Intake Valve",
+  "block.advgenerators.gas_input": "Gas Intake Valve",
   "block.advgenerators.fuel_tank": "Fuel Tank",
   "block.advgenerators.fuel_turbine_controller": "Gas Turbine controller",
   "block.advgenerators.eu_output_lv": "Low Voltage Emitter",
@@ -227,6 +228,10 @@
   "bdlib.unit.carbon": "Carbon",
   "bdlib.unit.eu": "EU",
   "bdlib.unit.mj": "MJ",
+  "item.advgenerators.wrench": "Universal Wrench",
+  "advgenerators.tooltip.wrench.right_click": "Right-click: Rotate or configure blocks (Create, BuildCraft, IC2, Forestry & more)",
+  "advgenerators.tooltip.wrench.shift_right_click": "Shift + Right-click: Dismantle / alternate wrench action",
+  "advgenerators.tooltip.wrench.shift_left_click": "Shift + Left-click: Instantly pick up any Advanced Generators block",
   "bdlib.unit.j": "J",
   "bdlib.unit.carbon_short": "C",
   "bdlib.unit.hu": "HU",

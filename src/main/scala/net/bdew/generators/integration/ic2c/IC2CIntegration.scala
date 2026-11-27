@@ -1,20 +1,27 @@
 package net.bdew.generators.integration.ic2c
 
-import net.bdew.generators.integration.ic2c.euOutput.{BlockEuOutput, BlockItemEuOutput, TileEuOutput}
+import net.bdew.generators.integration.ic2c.euOutput.{BlockEuOutput, BlockItemEuOutput, TileEuOutput, TileEuOutputIc2Factory}
+import net.bdew.generators.integration.indrec.IndustrialRecraftedIntegration
+import net.bdew.generators.integration.modernindustrialization.ModernIndustrializationIntegration
 import net.bdew.generators.registries.Machines
+import net.bdew.lib.BdLib
+import net.minecraft.core.BlockPos
+import net.minecraft.world.level.block.entity.BlockEntityType
+import net.minecraft.world.level.block.state.BlockState
 import net.neoforged.fml.ModList
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent
 import org.apache.logging.log4j.{LogManager, Logger}
 
 object IC2CIntegration {
   val log: Logger = LogManager.getLogger
 
-  lazy val isAvailable: Boolean = {
+  lazy val isIc2Loaded: Boolean = {
     if (ModList.get().isLoaded("ic2")) {
       try {
         Class.forName("ic2.api.energy.EnergyNet")
         Class.forName("ic2.api.energy.tile.IEnergySource")
         Class.forName("ic2.api.energy.tile.IEnergyAcceptor")
-        log.info("IC2 loaded, activating integration")
+        log.info("IC2: Nostalgia loaded, activating EU EnergyNet integration")
         true
       } catch {
         case err: Throwable =>
@@ -22,16 +29,42 @@ object IC2CIntegration {
           false
       }
     } else {
-      log.info("IC2 not loaded, skipping integration")
       false
     }
   }
 
+  /** EU outputs activate whenever IC2: Nostalgia, Modern Industrialization, or Industrial Recrafted is present. */
+  lazy val isAvailable: Boolean =
+    isIc2Loaded || ModernIndustrializationIntegration.isAvailable || IndustrialRecraftedIntegration.isAvailable
+
+  private def createEuTile(teType: BlockEntityType[_], pos: BlockPos, state: BlockState, tier: IC2Tier): TileEuOutput = {
+    if (isIc2Loaded) TileEuOutputIc2Factory.create(teType, pos, state, tier)
+    else new TileEuOutput(teType, pos, state, tier)
+  }
+
   def registerMachines(): Unit = {
-    Machines.registerModule("eu_output_lv", () => new BlockEuOutput(IC2Tier.LV), new TileEuOutput(_, _, _, IC2Tier.LV), new BlockItemEuOutput(_))
-    Machines.registerModule("eu_output_mv", () => new BlockEuOutput(IC2Tier.MV), new TileEuOutput(_, _, _, IC2Tier.MV), new BlockItemEuOutput(_))
-    Machines.registerModule("eu_output_hv", () => new BlockEuOutput(IC2Tier.HV), new TileEuOutput(_, _, _, IC2Tier.HV), new BlockItemEuOutput(_))
-    Machines.registerModule("eu_output_ev", () => new BlockEuOutput(IC2Tier.EV), new TileEuOutput(_, _, _, IC2Tier.EV), new BlockItemEuOutput(_))
-    Machines.registerModule("eu_output_iv", () => new BlockEuOutput(IC2Tier.IV), new TileEuOutput(_, _, _, IC2Tier.IV), new BlockItemEuOutput(_))
+    val tiers = List(
+      "eu_output_lv" -> IC2Tier.LV,
+      "eu_output_mv" -> IC2Tier.MV,
+      "eu_output_hv" -> IC2Tier.HV,
+      "eu_output_ev" -> IC2Tier.EV,
+      "eu_output_iv" -> IC2Tier.IV
+    )
+
+    val registered = tiers.map { case (name, tier) =>
+      Machines.registerModule(name, () => new BlockEuOutput(tier), createEuTile(_, _, _, tier), new BlockItemEuOutput(_))
+    }
+
+    if (ModernIndustrializationIntegration.isAvailable || IndustrialRecraftedIntegration.isAvailable) {
+      BdLib.modBus.addListener((event: RegisterCapabilitiesEvent) => {
+        val types = registered.map(_.teType.get())
+        if (ModernIndustrializationIntegration.isAvailable) {
+          ModernIndustrializationIntegration.registerCapabilities(event, types)
+        }
+        if (IndustrialRecraftedIntegration.isAvailable) {
+          IndustrialRecraftedIntegration.registerCapabilities(event, types)
+        }
+      })
+    }
   }
 }

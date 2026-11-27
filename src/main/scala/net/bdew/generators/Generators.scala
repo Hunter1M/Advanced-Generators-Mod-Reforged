@@ -4,6 +4,7 @@ import net.bdew.generators.config.Config
 import net.bdew.generators.datagen.DataGeneration
 import net.bdew.generators.integration.create.CreateIntegration
 import net.bdew.generators.integration.top.TOPIntegration
+import net.bdew.generators.items.wrench.UniversalWrenchEvents
 import net.bdew.generators.network.NetworkHandler
 import net.bdew.generators.registries._
 import net.bdew.lib.BdLib
@@ -38,6 +39,7 @@ object Generators {
     Containers.init()
     Sounds.init()
     NetworkHandler.init()
+    UniversalWrenchEvents.init()
 
     modBus.addListener((event: net.neoforged.neoforge.data.event.GatherDataEvent) => DataGeneration.onGatherData(event))
 

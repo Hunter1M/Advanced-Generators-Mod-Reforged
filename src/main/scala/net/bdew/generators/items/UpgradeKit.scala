@@ -51,17 +51,31 @@ class UpgradeKit extends Item(Items.upgradeKitProps) {
 
     val oldTile = recipe.from.getTE(world, target)
     val oldConnected = oldTile.connected.value
+    val controllerOpt = oldConnected.flatMap(world.getTileSafe[TileController](_))
 
-    oldTile.onBreak()
+    // Replace block without triggering neighbor updates yet so modules bridged
+    // through this position are never stranded while upgrading.
     oldTile.connected.unset()
+    controllerOpt.foreach(c => c.acceptNewModules = false)
+    val replaced = world.setBlock(target, recipe.to.defaultBlockState, 2)
+    controllerOpt.foreach(c => c.acceptNewModules = true)
 
-    world.setBlock(target, recipe.to.defaultBlockState, 3)
+    if (!replaced) {
+      oldConnected.foreach(oldTile.connected.set)
+      return InteractionResult.FAIL
+    }
+
     val newTile = recipe.to.getTE(world, target)
 
-    oldConnected.flatMap(world.getTileSafe[TileController](_)).foreach(controller => {
+    controllerOpt.foreach { controller =>
       newTile.connect(controller)
+      controller.revalidateOnNextTick = false
       controller.modulesChanged = true
-    })
+    }
+
+    world.blockUpdated(target, recipe.to)
+    val newState = world.getBlockState(target)
+    world.sendBlockUpdated(target, newState, newState, 3)
 
     world.playSound(null, pos, SoundEvents.METAL_PLACE, player.map(_.getSoundSource).getOrElse(SoundSource.BLOCKS), 1, 1)
 

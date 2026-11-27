@@ -46,22 +46,25 @@ abstract class TileOutput[T <: OutputConfig](teType: BlockEntityType[_], pos: Bl
   def onConnectionsChanged(added: Set[Direction], removed: Set[Direction]): Unit = {}
 
   def doRescanFaces(): Unit = {
+    if (getLevel == null) return
     getCore foreach { core =>
+      val known = core.outputFaces.filter(_._1.pos == getBlockPos).map(_._1.face).toSet
+      val loadedDirections = Direction.values().filter(dir => getLevel.isLoaded(getBlockPos.offset(dir.getNormal)))
       val connections = (
-        Direction.values()
+        loadedDirections
           filterNot { dir =>
             val neighbor = getBlockPos.offset(dir.getNormal)
             neighbor == core.getBlockPos || core.modules.contains(neighbor)
           }
           filter canConnectToFace
         ).toSet
-      val known = core.outputFaces.filter(_._1.pos == getBlockPos).map(_._1.face).toSet
-      val toAdd = connections -- known
-      val toRemove = known -- connections
+      val knownLoaded = known.filter(dir => getLevel.isLoaded(getBlockPos.offset(dir.getNormal)))
+      val toAdd = connections -- knownLoaded
+      val toRemove = knownLoaded -- connections
       toRemove.foreach(x => core.removeOutput(getBlockPos, x))
-      toAdd.foreach(x => core.newOutput(getBlockPos, x, makeCfgObject(x)))
-      if (toAdd.nonEmpty || toRemove.nonEmpty) {
-        onConnectionsChanged(toAdd, toRemove)
+      val actuallyAdded = toAdd.filter(x => core.newOutput(getBlockPos, x, makeCfgObject(x)) >= 0)
+      if (actuallyAdded.nonEmpty || toRemove.nonEmpty) {
+        onConnectionsChanged(actuallyAdded, toRemove)
         sendUpdateToClients()
       }
     }

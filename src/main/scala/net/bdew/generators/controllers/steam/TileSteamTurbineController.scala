@@ -131,9 +131,12 @@ class TileSteamTurbineController(teType: BlockEntityType[_], pos: BlockPos, stat
     )
 
   override def onModulesChanged(): Unit = {
-    power.capacity = getModuleBlocks[BlockCapacitor].values.map(_.cfg.capacity().toDouble).sum + cfg.internalEnergyCapacity().toDouble
+    val knownPowerCap = getModuleBlocks[BlockCapacitor].values.map(_.cfg.capacity().toDouble).sum + cfg.internalEnergyCapacity().toDouble
+    power.capacity =
+      if (hasUnknownUnloadedModule) Math.max(knownPowerCap, power.stored)
+      else knownPowerCap
 
-    if (power.stored > power.capacity)
+    if (!hasUnknownUnloadedModule && power.stored > power.capacity)
       power.stored = power.capacity
 
     val turbines = getModuleBlocks[BlockTurbine].values

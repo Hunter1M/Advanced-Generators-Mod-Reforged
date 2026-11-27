@@ -8,10 +8,20 @@
   - **Advanced Kinetic Converter** — 65,536 SU @ 256 RPM (1,600 FE/t)
   - **Reinforced Kinetic Converter** — 262,144 SU @ 256 RPM (6,400 FE/t)
   - Existing placed `advgenerators:kinetic_converter` blocks seamlessly become Tier 1 (Basic).
+  - They now seamlessly intregrate within the multiblock generator and also can be used entirely on there own with a connected FE cable
 - **Ambient generator sound:** Gas Turbine and Steam Turbine controllers now play a looping positional hum when they actively have FE and a player is nearby, tied to block sounds slider for volume.
-- Updated every block texture in the game to match the new style of the Kinetic Converters
+- **Universal Wrench (`advgenerators:wrench`):** works across Create, BuildCraft, IC2: Nostalgia, Mekanism, Forestry, vanilla, and other tech mods, plus **Shift + Left-Click** to instantly pick up any Advanced Generators block directly into your inventory (respecting land claims).
+- **Mekanism Gas Intake Valve (`advgenerators:gas_input`):** re-enabled for 1.21.1 NeoForge with cached Rotary Condensentrator conversion so Mekanism gaseous fuels and steam can be piped directly into multiblocks.
+- **Modern Industrialization & Industrial Recrafted EU support:** EU Emitter modules (`LV`–`IV`) now natively power Modern Industrialization cables and Industrial Recrafted networks/machines (with tier-burnout protection), complete with crafting recipes and Industrial Recrafted Bio Fuel support.
+- **Dynamic external fuel discovery:** Gas Turbines, JEI, and EMI now automatically pick up liquid fuels registered by Modern Industrialization and BuildCraft Community Edition at runtime (with `[Fuels]` TOML overrides taking precedence).
+- Updated every block texture in the game to match the new style of the Kinetic Converters with seamless connected edges.
 
 ### Fixed
+
+- **Missing pickaxe & steam tags:** added `minecraft:mineable/pickaxe` for all controllers, modules, outputs, and Kinetic Converters, plus `neoforge:steam` and `forge:steam` fluid tags alongside `c:steam`.
+- **Chunk-unload fuel/energy loss:** controllers now remember module block IDs across unloaded chunks, preserving stored fuel/FE, capacities, module limits, and bridge connectivity without force-loading chunks (100% compatible with existing saves).
+- **GUI, output-face & upgrade kit safety:** open GUIs now close immediately if a block is broken/replaced, the 6-output-face limit is strictly enforced on external FE pulls, output configs survive adjacent chunk unloads, and `UpgradeKit` reconnects upgraded bridge modules cleanly without consuming the kit on failure.
+- **Dedicated-server safety:** removed direct client `Minecraft` references from `RecipeReloadListener` and `ItemResource`.
 
 - **Item voiding on Heat Exchanger Item Output:** fixed `RestrictedItemHandler` and `InventoryItemHandler` returning `ItemStack.EMPTY` on rejected insertions instead of the uninserted stack.
 - **Multiblock validation freeze / OOM:** fixed exponential BFS traversal in `Tools.findReachableModules` and added chunk-load checks to prevent cross-chunk module loss and cascading chunk loads.

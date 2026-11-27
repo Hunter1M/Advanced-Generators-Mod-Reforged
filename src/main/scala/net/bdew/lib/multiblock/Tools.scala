@@ -10,7 +10,8 @@ import scala.collection.mutable
 object Tools {
   def canConnect(world: Level, core: BlockPos, kind: ModuleType): Boolean = {
     world.getTileSafe[TileController](core) exists { t =>
-      t.cfg.modules().get(kind).exists(_ > t.getNumOfModules(kind))
+      !t.hasUnknownUnloadedModule &&
+        t.cfg.modules().get(kind).exists(_ > t.getNumOfModules(kind))
     }
   }
 
@@ -23,22 +24,24 @@ object Tools {
       }) filter (x => world.isLoaded(x) && canConnect(world, x, kind))
     }).toList.distinct
 
-  def getConnectedNeighbours(w: Level, core: BlockPos, pos: BlockPos, seen: mutable.Set[BlockPos]): Iterable[BlockPos] =
+  def getConnectedNeighbours(w: Level, core: BlockPos, pos: BlockPos, seen: mutable.Set[BlockPos], knownModules: Set[BlockPos] = Set.empty): Iterable[BlockPos] =
     pos.neighbours.values
       .filterNot(seen.contains)
-      .filter(w.isLoaded)
-      .flatMap(p => w.getTileSafe[TileModule](p))
-      .filter(x => x.connected.contains(core))
-      .map(_.getBlockPos)
+      .filter { p =>
+        if (w.isLoaded(p))
+          w.getTileSafe[TileModule](p).exists(_.connected.contains(core))
+        else
+          knownModules.contains(p)
+      }
 
-  def findReachableModules(world: Level, core: BlockPos): Set[BlockPos] = {
+  def findReachableModules(world: Level, core: BlockPos, knownModules: Set[BlockPos] = Set.empty): Set[BlockPos] = {
     val seen = mutable.Set.empty[BlockPos]
     val queue = mutable.Queue.empty[BlockPos]
-    for (n <- getConnectedNeighbours(world, core, core, seen) if seen.add(n))
+    for (n <- getConnectedNeighbours(world, core, core, seen, knownModules) if seen.add(n))
       queue.enqueue(n)
     while (queue.nonEmpty) {
       val current = queue.dequeue()
-      for (n <- getConnectedNeighbours(world, core, current, seen) if seen.add(n))
+      for (n <- getConnectedNeighbours(world, core, current, seen, knownModules) if seen.add(n))
         queue.enqueue(n)
     }
     seen.toSet

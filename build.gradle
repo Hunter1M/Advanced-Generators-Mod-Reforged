@@ -62,6 +62,11 @@ neoForge {
             sourceSet sourceSets.main
         }
     }
+
+    unitTest {
+        enable()
+        testedMod = mods.advgenerators
+    }
 }
 
 sourceSets.main.resources {
@@ -98,6 +103,14 @@ repositories {
             includeGroup "com.tterrag.registrate"
         }
     }
+
+    maven {
+        name = "ModMaven"
+        url = "https://modmaven.dev/"
+        content {
+            includeGroup "dev.technici4n"
+        }
+    }
 }
 
 dependencies {
@@ -118,6 +131,13 @@ dependencies {
     // IC2: Nostalgia API (optional at runtime)
     compileOnly "curse.maven:industrial-craft-2-nostalgia-1725644:9316825"
 
+    // Modern Industrialization & Industrial Recrafted APIs (optional at runtime)
+    compileOnly "curse.maven:modern-industrialization-405388:8863289"
+    compileOnly "dev.technici4n:GrandPower:3.0.0"
+    compileOnly "maven.modrinth:Llm2zlIK:9rXElzdT" // Industrial Recrafted 1.0.3
+    compileOnly "maven.modrinth:cPWMitYy:fPHcU2Jd" // Transport-Lib 1.0.3
+    compileOnly "maven.modrinth:fKkUaEuN:sBoHobf5" // Porting Dead Libs 1.1.8
+
     // Optional energy integration APIs
     compileOnly "maven.modrinth:mekanism:10.7.19.85"
     compileOnly "maven.modrinth:buildcraft-community-edition:8.0.25+1.21.1+neoforge"
@@ -134,6 +154,15 @@ dependencies {
     compileOnly "maven.modrinth:emi:1.1.24+1.21.1+neoforge"
     compileOnly "maven.modrinth:jade:15.10.6+neoforge"
     compileOnly "maven.modrinth:the-one-probe:1.21_neo-12.0.8"
+
+    // Automated JUnit 5 test suite
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.4"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    systemProperty 'advgenerators.projectDir', project.projectDir.absolutePath
 }
 
 tasks.withType(ScalaCompile).configureEach {

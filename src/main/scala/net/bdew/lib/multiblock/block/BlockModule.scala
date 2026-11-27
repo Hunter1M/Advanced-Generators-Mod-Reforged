@@ -5,7 +5,7 @@ import net.bdew.lib.Text
 import net.bdew.lib.block.{HasTE, StatefulBlock}
 import net.bdew.lib.multiblock.tile.{TileController, TileModule}
 import net.bdew.lib.multiblock.{ModuleType, Tools}
-import net.bdew.lib.render.connected.ConnectedTextureBlock
+import net.bdew.lib.render.connected.{ConnectableAuxBlock, ConnectedTextureBlock}
 import net.minecraft.core.BlockPos
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
@@ -46,9 +46,11 @@ abstract class BlockModule[T <: TileModule](props: BlockBehaviour.Properties, va
 
   override def canConnect(world: BlockGetter, origin: BlockPos, target: BlockPos): Boolean = {
     getTE(world, origin) exists { me =>
-      me.connected.contains(target) || (world.getTileSafe[TileModule](target) exists { other =>
-        me.connected.isDefined && other.connected == me.connected
-      })
+      me.connected.contains(target) ||
+        (me.connected.isDefined && world.getBlockState(target).getBlock.isInstanceOf[ConnectableAuxBlock]) ||
+        (world.getTileSafe[TileModule](target) exists { other =>
+          me.connected.isDefined && other.connected.value == me.connected.value
+        })
     }
   }
 

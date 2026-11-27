@@ -1,0 +1,82 @@
+{
+  "replace": false,
+  "values": [
+    "advgenerators:fuel_turbine_controller",
+    "advgenerators:steam_turbine_controller",
+    "advgenerators:syngas_controller",
+    "advgenerators:exchanger_controller",
+    "advgenerators:fluid_input",
+    "advgenerators:fuel_tank",
+    "advgenerators:turbine_tier1",
+    "advgenerators:turbine_tier2",
+    "advgenerators:turbine_tier3",
+    "advgenerators:turbine_tier4",
+    "advgenerators:turbine_tier5",
+    "advgenerators:power_capacitor_tier1",
+    "advgenerators:power_capacitor_tier2",
+    "advgenerators:power_capacitor_tier3",
+    "advgenerators:efficiency_upgrade_tier1",
+    "advgenerators:efficiency_upgrade_tier2",
+    "advgenerators:fluid_output_select",
+    "advgenerators:item_input",
+    "advgenerators:item_output",
+    "advgenerators:heating_chamber",
+    "advgenerators:mixing_chamber",
+    "advgenerators:heat_exchanger",
+    "advgenerators:control",
+    "advgenerators:sensor",
+    "advgenerators:fe_output",
+    {
+      "id": "advgenerators:eu_output_lv",
+      "required": false
+    },
+    {
+      "id": "advgenerators:eu_output_mv",
+      "required": false
+    },
+    {
+      "id": "advgenerators:eu_output_hv",
+      "required": false
+    },
+    {
+      "id": "advgenerators:eu_output_ev",
+      "required": false
+    },
+    {
+      "id": "advgenerators:eu_output_iv",
+      "required": false
+    },
+    {
+      "id": "advgenerators:mj_output",
+      "required": false
+    },
+    {
+      "id": "advgenerators:joules_output",
+      "required": false
+    },
+    {
+      "id": "advgenerators:electrodynamics_output",
+      "required": false
+    },
+    {
+      "id": "advgenerators:gas_input",
+      "required": false
+    },
+    {
+      "id": "advgenerators:kinetic_converter",
+      "required": false
+    },
+    {
+      "id": "advgenerators:kinetic_converter_tier2",
+      "required": false
+    },
+    {
+      "id": "advgenerators:kinetic_converter_tier3",
+      "required": false
+    },
+    {
+      "id": "advgenerators:kinetic_converter_tier4",
+      "required": false
+    }
+  ]
+}

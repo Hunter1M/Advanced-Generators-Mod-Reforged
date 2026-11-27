@@ -1,0 +1,69 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "axis": "create:block/axis",
+    "axis_top": "create:block/axis_top"
+  },
+  "elements": [
+    {
+      "from": [0, 0, 0],
+      "to": [16, 16, 6],
+      "faces": {
+        "down": { "texture": "#end" },
+        "up": { "texture": "#end" },
+        "north": { "texture": "#side" },
+        "south": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "east": { "texture": "#side" }
+      }
+    },
+    {
+      "from": [0, 0, 10],
+      "to": [16, 16, 16],
+      "faces": {
+        "down": { "texture": "#end" },
+        "up": { "texture": "#end" },
+        "north": { "texture": "#side" },
+        "south": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "east": { "texture": "#side" }
+      }
+    },
+    {
+      "from": [0, 0, 6],
+      "to": [6, 16, 10],
+      "faces": {
+        "down": { "texture": "#end" },
+        "up": { "texture": "#end" },
+        "north": { "texture": "#side" },
+        "south": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "east": { "texture": "#side" }
+      }
+    },
+    {
+      "from": [10, 0, 6],
+      "to": [16, 16, 10],
+      "faces": {
+        "down": { "texture": "#end" },
+        "up": { "texture": "#end" },
+        "north": { "texture": "#side" },
+        "south": { "texture": "#side" },
+        "west": { "texture": "#side" },
+        "east": { "texture": "#side" }
+      }
+    },
+    {
+      "from": [6, 0, 6],
+      "to": [10, 16, 10],
+      "faces": {
+        "down": { "texture": "#axis_top" },
+        "up": { "texture": "#axis_top" },
+        "north": { "texture": "#axis" },
+        "south": { "texture": "#axis" },
+        "west": { "texture": "#axis" },
+        "east": { "texture": "#axis" }
+      }
+    }
+  ]
+}

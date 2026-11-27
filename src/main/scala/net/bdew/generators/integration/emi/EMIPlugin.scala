@@ -3,7 +3,7 @@ package net.bdew.generators.integration.emi
 import dev.emi.emi.api.{EmiEntrypoint, EmiPlugin, EmiRegistry}
 import dev.emi.emi.api.stack.{EmiIngredient, EmiStack}
 import net.bdew.generators.Generators
-import net.bdew.generators.config.Config
+import net.bdew.generators.config.{Config, TurbineFuelRegistry}
 import net.bdew.generators.recipes.ExchangerRecipe
 import net.bdew.generators.registries.{Fluids, Items, Machines, Recipes}
 import net.bdew.lib.{BdLib, Text}
@@ -75,16 +75,35 @@ object EMIPlugin {
 
   private def addFuelRecipes(registry: EmiRegistry): Unit = {
     val manager = registry.getRecipeManager
-    Recipes.liquidFuel.from(manager).zipWithIndex.foreach { case (recipe, index) =>
-      fluidIngredient(recipe.input.fluids, 1000).foreach { ingredient =>
+    val datapack = Recipes.liquidFuel.from(manager).toList
+    var index = 0
+    datapack.foreach { recipe =>
+      val effective = recipe.input.fluids.headOption.map(TurbineFuelRegistry.getFuelValue).getOrElse(recipe.fePerMb)
+      if (effective > 0F) {
+        fluidIngredient(recipe.input.fluids, 1000).foreach { ingredient =>
+          registry.addRecipe(new SimpleEmiRecipe(
+            fuelCategory,
+            Generators.rl(s"emi/turbine_fuel/$index"),
+            List(EmiSlot(ingredient, 4, 4)),
+            Nil,
+            List(EmiText(Text.energy(effective * 1000), 30, 24)),
+            List(fuelIcon.asInstanceOf[EmiIngredient])
+          ))
+          index += 1
+        }
+      }
+    }
+    TurbineFuelRegistry.discoveredExtraFuels(datapack).foreach { case (fluid, fePerMb) =>
+      fluidIngredient(List(fluid), 1000).foreach { ingredient =>
         registry.addRecipe(new SimpleEmiRecipe(
           fuelCategory,
           Generators.rl(s"emi/turbine_fuel/$index"),
           List(EmiSlot(ingredient, 4, 4)),
           Nil,
-          List(EmiText(Text.energy(recipe.fePerMb * 1000), 30, 24)),
+          List(EmiText(Text.energy(fePerMb * 1000), 30, 24)),
           List(fuelIcon.asInstanceOf[EmiIngredient])
         ))
+        index += 1
       }
     }
   }

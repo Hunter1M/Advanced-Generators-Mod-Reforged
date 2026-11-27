@@ -3,17 +3,28 @@ package net.bdew.generators.integration.create
 import com.simibubi.create.content.equipment.wrench.IWrenchable
 import com.simibubi.create.content.kinetics.base.{KineticBlock, KineticBlockEntity}
 import net.bdew.generators.registries.Blocks
+import net.bdew.lib.PimpVanilla._
 import net.bdew.lib.block.HasTE
+import net.bdew.lib.multiblock.block.{BlockController, BlockModule}
+import net.bdew.lib.multiblock.tile.TileModule
+import net.bdew.lib.render.connected.ConnectableAuxBlock
 import net.minecraft.core.{BlockPos, Direction}
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.context.{BlockPlaceContext, UseOnContext}
-import net.minecraft.world.level.LevelReader
+import net.minecraft.world.level.{BlockGetter, Level, LevelReader}
 import net.minecraft.world.level.block.entity.{BlockEntity, BlockEntityTicker, BlockEntityType}
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.minecraft.world.level.block.state.{BlockState, StateDefinition}
-import net.minecraft.world.level.Level
 
-class BlockKineticConverter(val cfg: ConfigKineticConverter) extends KineticBlock(Blocks.machineProps) with HasTE[TileKineticConverter] {
+class BlockKineticConverter(val cfg: ConfigKineticConverter) extends KineticBlock(Blocks.machineProps) with HasTE[TileKineticConverter] with ConnectableAuxBlock {
+  override def canConnect(world: BlockGetter, origin: BlockPos, target: BlockPos): Boolean = {
+    world.getBlockState(target).getBlock match {
+      case _: ConnectableAuxBlock => true
+      case _: BlockController[_] => true
+      case _: BlockModule[_] => world.getTileSafe[TileModule](target).exists(_.connected.isDefined)
+      case _ => false
+    }
+  }
   override def getRotationAxis(state: BlockState): Direction.Axis =
     state.getValue(BlockStateProperties.AXIS)
 

@@ -117,14 +117,21 @@ class TileFuelTurbineController(teType: BlockEntityType[_], pos: BlockPos, state
   override val powerOutput: IEnergyStorage = new PowerEnergyHandler(power, false, true)
 
   override def onModulesChanged(): Unit = {
-    fuel.setCapacity(getNumOfModules(Modules.fuelTank) * Config.Modules.fuelTank.capacity() + cfg.internalFuelCapacity())
+    val knownFuelCap = getNumOfModules(Modules.fuelTank) * Config.Modules.fuelTank.capacity() + cfg.internalFuelCapacity()
+    val effectiveFuelCap =
+      if (hasUnknownUnloadedModule) Math.max(knownFuelCap, fuel.getFluidAmount)
+      else knownFuelCap
+    fuel.setCapacity(effectiveFuelCap)
 
-    if (fuel.getFluid != null && fuel.getFluidAmount > fuel.getCapacity)
+    if (!hasUnknownUnloadedModule && fuel.getFluid != null && fuel.getFluidAmount > fuel.getCapacity)
       fuel.getFluid.setAmount(fuel.getCapacity)
 
-    power.capacity = getModuleBlocks[BlockCapacitor].values.map(_.cfg.capacity().toDouble).sum + cfg.internalEnergyCapacity().toDouble
+    val knownPowerCap = getModuleBlocks[BlockCapacitor].values.map(_.cfg.capacity().toDouble).sum + cfg.internalEnergyCapacity().toDouble
+    power.capacity =
+      if (hasUnknownUnloadedModule) Math.max(knownPowerCap, power.stored)
+      else knownPowerCap
 
-    if (power.stored > power.capacity)
+    if (!hasUnknownUnloadedModule && power.stored > power.capacity)
       power.stored = power.capacity
 
     val turbines = getModuleBlocks[BlockTurbine].values
