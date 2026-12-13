@@ -39,6 +39,7 @@ object Client {
     Color.fromInt(itemColors.getColor(stack, tintIndex))
 
   def doRenderUpdate(pos: BlockPos): Unit = {
-    minecraft.levelRenderer.setSectionDirty(pos.getX >> 4, pos.getY >> 4, pos.getZ >> 4)
+    // Connected textures read neighbours, so the surrounding sections must rebuild too.
+    minecraft.levelRenderer.setSectionDirtyWithNeighbors(pos.getX >> 4, pos.getY >> 4, pos.getZ >> 4)
   }
 }

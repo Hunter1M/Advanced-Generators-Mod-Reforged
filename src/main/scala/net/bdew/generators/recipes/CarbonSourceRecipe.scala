@@ -1,6 +1,6 @@
 package net.bdew.generators.recipes
 
-import com.google.gson.JsonObject
+import com.google.gson.{JsonObject, JsonSyntaxException}
 import com.mojang.serialization.JsonOps
 import net.bdew.generators.registries.Recipes
 import net.bdew.lib.recipes.{BaseMachineRecipe, BaseMachineRecipeSerializer}
@@ -12,12 +12,16 @@ class CarbonSourceRecipeSerializer extends BaseMachineRecipeSerializer[CarbonSou
   override def fromJson(recipeId: ResourceLocation, obj: JsonObject): CarbonSourceRecipe = {
     val ingr = Ingredient.CODEC.parse(JsonOps.INSTANCE, obj.get("items")).getOrThrow()
     val carbonValue = obj.get("carbonValue").getAsFloat
+    if (!carbonValue.isFinite || carbonValue <= 0F)
+      throw new JsonSyntaxException("carbonValue must be positive and finite")
     new CarbonSourceRecipe(recipeId, ingr, carbonValue)
   }
 
   override def fromNetwork(recipeId: ResourceLocation, buff: FriendlyByteBuf): CarbonSourceRecipe = {
     val ingr = Ingredient.CONTENTS_STREAM_CODEC.decode(buff.asInstanceOf[RegistryFriendlyByteBuf])
     val carbonValue = buff.readFloat()
+    if (!carbonValue.isFinite || carbonValue <= 0F)
+      throw new IllegalArgumentException("carbonValue must be positive and finite")
     new CarbonSourceRecipe(recipeId, ingr, carbonValue)
   }
 

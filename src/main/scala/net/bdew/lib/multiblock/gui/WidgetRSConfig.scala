@@ -12,11 +12,17 @@ import net.minecraft.network.chat.Component
 import java.util.Locale
 
 class WidgetRSConfig(te: CIOutputFaces, output: Int, p: Point) extends WidgetSubContainer(new Rect(p, 16, 16)) {
-  def cfg: OutputConfigRSControllable = te.outputConfig(output).asInstanceOf[OutputConfigRSControllable]
+  def cfgOpt: Option[OutputConfigRSControllable] =
+    te.outputConfig.get(output).collect { case c: OutputConfigRSControllable => c }
+
+  def cfg: OutputConfigRSControllable = cfgOpt.orNull
 
   val bt: WidgetButtonIcon = add(new WidgetButtonIcon(Point(0, 0), clicked, te.resources.btBase, te.resources.btHover) {
-    override def icon: Texture = icons(cfg.rsMode)
-    override def hover: Component = Text.translate("bdlib.rsmode." + cfg.rsMode.toString.toLowerCase(Locale.US))
+    override def icon: Texture = cfgOpt.map(c => icons(c.rsMode)).orNull
+    override def hover: Component =
+      cfgOpt.map(c => Text.translate("bdlib.rsmode." + c.rsMode.toString.toLowerCase(Locale.US))).orNull
+    override def mouseClicked(p: Point, button: Int): Boolean =
+      cfgOpt.isDefined && super.mouseClicked(p, button)
   })
 
   val icons = Map(
@@ -34,6 +40,6 @@ class WidgetRSConfig(te: CIOutputFaces, output: Int, p: Point) extends WidgetSub
   )
 
   def clicked(b: WidgetButtonIcon): Unit = {
-    MultiblockNetHandler.sendToServer(MsgOutputCfgRSMode(output, next(cfg.rsMode)))
+    cfgOpt.foreach(c => MultiblockNetHandler.sendToServer(MsgOutputCfgRSMode(output, next(c.rsMode))))
   }
 }

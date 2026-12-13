@@ -70,6 +70,14 @@ class TileSyngasController(teType: BlockEntityType[_], pos: BlockPos, state: Blo
     var syngasProduced = 0D
     var heatDelta = 0D
 
+    // Apply heat loss before heating so the end-of-tick heat can actually reach maxHeat.
+    // (When loss ran last, heat.syngas.high could never become true.)
+    if (heat > 0) {
+      val heatLoss = Misc.min(heat.value, heatingChambers * cfg.heatingChamberLoss())
+      heat -= heatLoss
+      heatDelta -= heatLoss
+    }
+
     // Consume carbon to add heat
     if (heat < cfg.maxHeat() && carbonBuffer > 0 && heatingChambers > 0 && getControlStateWithDefault(ControlActions.heatWater, waterTank.getFluidAmount > 0)) {
       val addHeat = Misc.min(
@@ -78,7 +86,7 @@ class TileSyngasController(teType: BlockEntityType[_], pos: BlockPos, state: Blo
         heatingChambers * cfg.heatingChamberHeating()
       )
       heat += addHeat
-      carbonBuffer -= addHeat * cfg.carbonPerHeat()
+      carbonBuffer := Math.max(0D, carbonBuffer.value - addHeat * cfg.carbonPerHeat())
       carbonUsed += addHeat * cfg.carbonPerHeat()
       heatDelta += addHeat
     }
@@ -117,20 +125,14 @@ class TileSyngasController(teType: BlockEntityType[_], pos: BlockPos, state: Blo
         if (addSyngas > 0) {
           val filled = syngasTank.fill(new FluidStack(Fluids.syngas.source.get(), addSyngas), FluidAction.EXECUTE)
           if (filled > 0) {
-            carbonBuffer -= filled * cfg.carbonPerMBSyngas()
-            steamBuffer -= filled * cfg.steamPerMBSyngas()
+            carbonBuffer := Math.max(0D, carbonBuffer.value - filled * cfg.carbonPerMBSyngas())
+            steamBuffer := Math.max(0D, steamBuffer.value - filled * cfg.steamPerMBSyngas())
             syngasWork = Math.max(0D, syngasWork - filled)
             syngasProduced += filled
             carbonUsed += filled * cfg.carbonPerMBSyngas()
           }
         }
       }
-    }
-
-    if (heat > 0) {
-      val heatLoss = Misc.min(heat.value, heatingChambers * cfg.heatingChamberLoss())
-      heat -= heatLoss
-      heatDelta -= heatLoss
     }
 
     // Consume fuel to add carbon
@@ -163,7 +165,8 @@ class TileSyngasController(teType: BlockEntityType[_], pos: BlockPos, state: Blo
   override val fluidInput: IFluidHandler = RestrictedFluidHandler.fillOnly(FluidMultiHandler.wrap(waterTank, steamTank))
 
   override val outputSlotsDef: OutputSlotsSyngas.type = OutputSlotsSyngas
-  override def fluidOutputForSlot(slot: OutputSlotsSyngas.Slot): IFluidHandler = RestrictedFluidHandler.drainOnly(syngasTank)
+  private val syngasOutputHandler: IFluidHandler = RestrictedFluidHandler.drainOnly(syngasTank)
+  override def fluidOutputForSlot(slot: OutputSlotsSyngas.Slot): IFluidHandler = syngasOutputHandler
 
   override def redstoneSensorsType: Seq[GenericSensorType[BlockEntity, Boolean]] = Sensors.syngasSensors
   override def redstoneSensorSystem: SensorSystem[BlockEntity, Boolean] = Sensors

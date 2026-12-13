@@ -56,7 +56,7 @@ trait BaseInventory extends Container {
     inv.filter(x => x.getItem.equals(item)).map(x => x.getCount).sum
 
   override def hasAnyOf(items: util.Set[Item]): Boolean =
-    inv.exists(x => items.contains(x.getItem))
+    inv.exists(x => !x.isEmpty && items.contains(x.getItem))
 
   def dropContent(world: Level, pos: BlockPos): Unit = {
     for (stack <- inv if !stack.isEmpty) {

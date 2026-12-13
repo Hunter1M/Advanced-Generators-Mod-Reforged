@@ -32,7 +32,9 @@ object TurbineSteamRecipeCategory extends IRecipeCategory[TurbineSteamRecipe] {
 
   override def getTitle: Component = Text.translate("advgenerators.recipe.turbine_steam")
   override def getBackground: IDrawable = background
-  override def getIcon: IDrawable = JEIPlugin.guiHelper.createDrawableItemStack(new ItemStack(Machines.controllerSteamTurbine.item.get()))
+  private lazy val categoryIcon: IDrawable =
+    JEIPlugin.guiHelper.createDrawableItemStack(new ItemStack(Machines.controllerSteamTurbine.item.get()))
+  override def getIcon: IDrawable = categoryIcon
   override def getRegistryName(recipe: TurbineSteamRecipe): ResourceLocation = Generators.rl("jei/turbine_steam")
 
   override def setRecipe(builder: IRecipeLayoutBuilder, recipe: TurbineSteamRecipe, focuses: IFocusGroup): Unit = {

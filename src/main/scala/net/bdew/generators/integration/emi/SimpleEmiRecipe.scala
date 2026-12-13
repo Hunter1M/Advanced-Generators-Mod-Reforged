@@ -34,7 +34,7 @@ class SimpleEmiRecipe(
 
   override def addWidgets(widgets: WidgetHolder): Unit = {
     for (slot <- inputSlots ++ outputSlots)
-      widgets.addSlot(slot.ingredient, slot.x, slot.y)
+      widgets.addSlot(slot.ingredient, slot.x, slot.y).recipeContext(this)
     for (line <- text)
       widgets.addText(line.text, line.x, line.y, 0x404040, false)
   }

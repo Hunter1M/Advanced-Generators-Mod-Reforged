@@ -52,7 +52,7 @@ object EMIPlugin {
 
   private def outputSlot(output: ResourceOutput, amount: Double, x: Int, y: Int): Option[EmiSlot] = output match {
     case ResourceOutput.FluidOutput(fluid) =>
-      Some(EmiSlot(EmiStack.of(fluid, Math.max(1, amount.toInt)), x, y))
+      Some(EmiSlot(EmiStack.of(fluid, Math.max(1, Math.round(amount).toInt)), x, y))
     case ResourceOutput.ItemOutput(item) =>
       Some(EmiSlot(EmiStack.of(new ItemStack(item, Math.max(1, Math.round(amount).toInt))), x, y))
   }
@@ -78,19 +78,20 @@ object EMIPlugin {
     val datapack = Recipes.liquidFuel.from(manager).toList
     var index = 0
     datapack.foreach { recipe =>
-      val effective = recipe.input.fluids.headOption.map(TurbineFuelRegistry.getFuelValue).getOrElse(recipe.fePerMb)
-      if (effective > 0F) {
-        fluidIngredient(recipe.input.fluids, 1000).foreach { ingredient =>
-          registry.addRecipe(new SimpleEmiRecipe(
-            fuelCategory,
-            Generators.rl(s"emi/turbine_fuel/$index"),
-            List(EmiSlot(ingredient, 4, 4)),
-            Nil,
-            List(EmiText(Text.energy(effective * 1000), 30, 24)),
-            List(fuelIcon.asInstanceOf[EmiIngredient])
-          ))
-          index += 1
-        }
+      recipe.input.fluids.toList.groupBy(TurbineFuelRegistry.getFuelValue).foreach {
+        case (effective, fluids) if effective > 0F && fluids.nonEmpty =>
+          fluidIngredient(fluids, 1000).foreach { ingredient =>
+            registry.addRecipe(new SimpleEmiRecipe(
+              fuelCategory,
+              Generators.rl(s"emi/turbine_fuel/$index"),
+              List(EmiSlot(ingredient, 4, 4)),
+              Nil,
+              List(EmiText(Text.energy(effective * 1000), 30, 24)),
+              List(fuelIcon.asInstanceOf[EmiIngredient])
+            ))
+            index += 1
+          }
+        case _ =>
       }
     }
     TurbineFuelRegistry.discoveredExtraFuels(datapack).foreach { case (fluid, fePerMb) =>

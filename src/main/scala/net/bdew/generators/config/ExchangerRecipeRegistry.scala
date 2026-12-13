@@ -3,17 +3,23 @@ package net.bdew.generators.config
 import net.bdew.generators.recipes.ExchangerRecipe
 import net.bdew.generators.registries.Recipes
 import net.bdew.lib.recipes.RecipeReloadListener
-import net.bdew.lib.resource.Resource
+import net.bdew.lib.resource.{Resource, ResourceKind}
 import net.minecraft.core.RegistryAccess
 import net.minecraft.world.item.crafting.RecipeManager
 
-object ExchangerRecipeRegistry {
-  var coolers = Set.empty[ExchangerRecipe]
-  var heaters = Set.empty[ExchangerRecipe]
+import java.util.concurrent.ConcurrentHashMap
 
-  def refreshRecipes(manager: RecipeManager, ra: RegistryAccess): Unit = {
-    coolers = Recipes.exchangerHeating.from(manager).toSet
-    heaters = Recipes.exchangerCooling.from(manager).toSet
+object ExchangerRecipeRegistry {
+  @volatile var coolers: List[ExchangerRecipe] = List.empty
+  @volatile var heaters: List[ExchangerRecipe] = List.empty
+  private val coolerCache = new ConcurrentHashMap[ResourceKind, Option[ExchangerRecipe]]()
+  private val heaterCache = new ConcurrentHashMap[ResourceKind, Option[ExchangerRecipe]]()
+
+  def refreshRecipes(manager: RecipeManager, ra: RegistryAccess): Unit = this.synchronized {
+    coolers = Recipes.exchangerHeating.from(manager).toList
+    heaters = Recipes.exchangerCooling.from(manager).toList
+    coolerCache.clear()
+    heaterCache.clear()
   }
 
   def init(): Unit = {
@@ -22,14 +28,14 @@ object ExchangerRecipeRegistry {
   }
 
   def findHeater(res: Resource): Option[ExchangerRecipe] =
-    heaters.find(_.input.matches(res))
+    heaterCache.computeIfAbsent(res.kind, _ => heaters.find(_.input.matches(res)))
 
   def findCooler(res: Resource): Option[ExchangerRecipe] =
-    coolers.find(_.input.matches(res))
+    coolerCache.computeIfAbsent(res.kind, _ => coolers.find(_.input.matches(res)))
 
   def isValidHeater(res: Resource): Boolean =
-    heaters.exists(_.input.matches(res))
+    findHeater(res).isDefined
 
   def isValidCooler(res: Resource): Boolean =
-    coolers.exists(_.input.matches(res))
+    findCooler(res).isDefined
 }

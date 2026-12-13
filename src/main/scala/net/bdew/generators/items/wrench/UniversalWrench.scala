@@ -2,6 +2,7 @@ package net.bdew.generators.items.wrench
 
 import net.bdew.generators.Generators
 import net.bdew.lib.Text
+import net.bdew.lib.block.WrenchableBlock
 import net.minecraft.ChatFormatting
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.core.{BlockPos, Direction}
@@ -12,6 +13,7 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.item.{Item, ItemStack, TooltipFlag}
 import net.minecraft.world.level.block._
+import net.minecraft.world.level.block.piston.{MovingPistonBlock, PistonHeadBlock}
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.properties.{BlockStateProperties, ChestType}
 import net.minecraft.world.level.{Level, LevelReader}
@@ -21,7 +23,11 @@ import java.util
 
 class UniversalWrench extends Item(new Item.Properties().stacksTo(1)) {
 
-  override def doesSneakBypassUse(stack: ItemStack, level: LevelReader, pos: BlockPos, player: Player): Boolean = true
+  override def doesSneakBypassUse(stack: ItemStack, level: LevelReader, pos: BlockPos, player: Player): Boolean =
+    // Only blocks whose own useItemOn handles wrenches should pre-empt item use while
+    // sneaking. Returning true globally made shift-click open vanilla containers, IC2
+    // machine GUIs and toggle repeaters/levers instead of running the wrench hooks.
+    level.getBlockState(pos).getBlock.isInstanceOf[WrenchableBlock]
 
   override def canAttackBlock(state: BlockState, level: Level, pos: BlockPos, player: Player): Boolean = {
     if (player != null && player.isShiftKeyDown && UniversalWrench.isAdvGeneratorsBlock(state)) {
@@ -59,19 +65,30 @@ class UniversalWrench extends Item(new Item.Properties().stacksTo(1)) {
     val player = ctx.getPlayer
     val sneaking = player != null && player.isShiftKeyDown
 
+    if (player != null && !level.mayInteract(player, pos)) return InteractionResult.PASS
     if (!UniversalWrench.canGenericallyRotate(state)) return InteractionResult.PASS
 
-    val rotatedOpt = UniversalWrench.computeRotatedState(state, level, pos, sneaking)
-    rotatedOpt match {
-      case Some(newState) if newState != state && newState.canSurvive(level, pos) =>
-        if (!level.isClientSide) {
-          level.setBlock(pos, newState, Block.UPDATE_ALL)
-          level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.45F, 1.45F)
-        }
-        InteractionResult.sidedSuccess(level.isClientSide)
-      case _ =>
-        InteractionResult.PASS
+    // Wall-mounted blocks can reject one orientation in a corner; keep stepping until a
+    // valid orientation is found instead of leaving the block unrotatable.
+    var candidate = state
+    var rotated: BlockState = null
+    var steps = 0
+    while (steps < 4 && rotated == null) {
+      UniversalWrench.computeRotatedState(candidate, level, pos, sneaking) match {
+        case Some(next) if next != candidate =>
+          if (next.canSurvive(level, pos)) rotated = next
+          else candidate = next
+        case _ => return InteractionResult.PASS
+      }
+      steps += 1
     }
+
+    if (rotated == null) return InteractionResult.PASS
+    if (!level.isClientSide) {
+      level.setBlock(pos, rotated, Block.UPDATE_ALL)
+      level.playSound(null, pos, SoundEvents.IRON_TRAPDOOR_OPEN, SoundSource.BLOCKS, 0.45F, 1.45F)
+    }
+    InteractionResult.sidedSuccess(level.isClientSide)
   }
 
   override def appendHoverText(stack: ItemStack, context: Item.TooltipContext, tooltip: util.List[Component], flag: TooltipFlag): Unit = {
@@ -97,7 +114,12 @@ object UniversalWrench {
     if (block.isInstanceOf[BedBlock] ||
       block.isInstanceOf[DoorBlock] ||
       block.isInstanceOf[DoublePlantBlock] ||
-      block.isInstanceOf[EndPortalFrameBlock]) {
+      block.isInstanceOf[EndPortalFrameBlock] ||
+      block.isInstanceOf[NetherPortalBlock] ||
+      block.isInstanceOf[AttachedStemBlock] ||
+      block.isInstanceOf[PistonHeadBlock] ||
+      block.isInstanceOf[MovingPistonBlock] ||
+      block.isInstanceOf[GameMasterBlock]) {
       return false
     }
     if (state.hasProperty(BlockStateProperties.EXTENDED) && state.getValue(BlockStateProperties.EXTENDED)) {

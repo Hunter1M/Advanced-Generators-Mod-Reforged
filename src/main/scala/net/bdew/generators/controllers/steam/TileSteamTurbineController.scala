@@ -6,7 +6,7 @@ import net.bdew.generators.control.{CIControl, ControlActions}
 import net.bdew.generators.controllers.{CIPowerAccess, GeneratorSoundHook}
 import net.bdew.generators.modules.powerCapacitor.BlockCapacitor
 import net.bdew.generators.modules.turbine.BlockTurbine
-import net.bdew.generators.registries.Fluids
+import net.bdew.generators.registries.{Fluids, Modules}
 import net.bdew.generators.sensor.Sensors
 import net.bdew.lib.capabilities.handlers.PowerEnergyHandler
 import net.bdew.lib.capabilities.helpers.fluid.{ConvertingFluidHandler, RestrictedFluidHandler}
@@ -139,10 +139,16 @@ class TileSteamTurbineController(teType: BlockEntityType[_], pos: BlockPos, stat
     if (!hasUnknownUnloadedModule && power.stored > power.capacity)
       power.stored = power.capacity
 
-    val turbines = getModuleBlocks[BlockTurbine].values
-    maxFEPerTick := turbines.map(_.cfg.maxFEPerTick().toDouble).sum
-    inertiaMultiplier := (if (turbines.nonEmpty) turbines.map(_.cfg.inertia()).sum / turbines.size else 0D)
-    numTurbines := turbines.size
+    // If a legacy chunk has no recorded module kind we cannot know whether it still
+    // contains turbines. Preserve the current RPM/max output instead of zeroing them.
+    if (hasUnknownUnloadedModule) {
+      numTurbines := Math.max(numTurbines.value, getNumOfModules(Modules.turbine))
+    } else {
+      val turbines = getModuleBlocks[BlockTurbine].values
+      maxFEPerTick := turbines.map(_.cfg.maxFEPerTick().toDouble).sum
+      inertiaMultiplier := (if (turbines.nonEmpty) turbines.map(_.cfg.inertia()).sum / turbines.size else 0D)
+      numTurbines := turbines.size
+    }
 
     super.onModulesChanged()
   }

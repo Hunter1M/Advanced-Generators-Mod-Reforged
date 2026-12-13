@@ -28,7 +28,9 @@ object ExchangerHeatingRecipeCategory extends IRecipeCategory[ExchangerRecipeHea
 
   override def getTitle: Component = Text.translate("advgenerators.recipe.exchanger.heating")
   override def getBackground: IDrawable = background
-  override def getIcon: IDrawable = JEIPlugin.guiHelper.createDrawableItemStack(new ItemStack(Machines.controllerExchanger.item.get()))
+  private lazy val categoryIcon: IDrawable =
+    JEIPlugin.guiHelper.createDrawableItemStack(new ItemStack(Machines.controllerExchanger.item.get()))
+  override def getIcon: IDrawable = categoryIcon
   override def getRegistryName(recipe: ExchangerRecipeHeating): ResourceLocation =
     if (recipe == null) Generators.rl("jei/exchanger_heating")
     else ids.getOrDefault(recipe, Generators.rl("jei/exchanger_heating/" + System.identityHashCode(recipe)))

@@ -57,6 +57,7 @@ class TileExchangerController(teType: BlockEntityType[_], pos: BlockPos, state: 
       for {
         cooler <- coolerIn.resource
         rec <- ExchangerRecipeRegistry.findCooler(cooler)
+        if rec.inPerHU > 0D && rec.outPerHU > 0D
       } {
         val maxFill = coolerOut.fill(rec.output.resource(transfer * rec.outPerHU), false, false)
         val toDrain = Misc.min(maxFill / rec.outPerHU * rec.inPerHU, transfer * rec.inPerHU, cooler.amount)
@@ -66,7 +67,7 @@ class TileExchangerController(teType: BlockEntityType[_], pos: BlockPos, state: 
           tickOutput = toDrain / rec.inPerHU * rec.outPerHU
           if (!lastOutput.contains(rec.output.resourceKind)) {
             lastOutput.set(rec.output.resourceKind)
-            outputRate.values.clear()
+            outputRate.reset()
           }
           heat -= toDrain / rec.inPerHU
         }
@@ -77,6 +78,10 @@ class TileExchangerController(teType: BlockEntityType[_], pos: BlockPos, state: 
     if (heat > 0) {
       heatLoss.update(heat * cfg.heatDecay())
       heat := heat * (1 - cfg.heatDecay())
+      if (!heat.value.isFinite)
+        heat := 0D
+      else if (heat.value < 1e-4D)
+        heat := 0D
     } else {
       heatLoss.update(0)
     }
@@ -87,6 +92,7 @@ class TileExchangerController(teType: BlockEntityType[_], pos: BlockPos, state: 
       for {
         heater <- heaterIn.resource
         rec <- ExchangerRecipeRegistry.findHeater(heater)
+        if rec.inPerHU > 0D && rec.outPerHU > 0D
       } {
         val maxFill = heaterOut.fill(rec.output.resource(transfer * rec.outPerHU), false, false)
         val toDrain = Misc.min(maxFill / rec.outPerHU * rec.inPerHU, transfer * rec.inPerHU, heater.amount)
@@ -96,7 +102,7 @@ class TileExchangerController(teType: BlockEntityType[_], pos: BlockPos, state: 
           tickInput = toDrain
           if (!lastInput.contains(heater.kind)) {
             lastInput.set(heater.kind)
-            inputRate.values.clear()
+            inputRate.reset()
           }
           heat += toDrain / rec.inPerHU
         }

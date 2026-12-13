@@ -23,6 +23,9 @@ class WidgetSlotConfig(te: CIOutputFaces, output: Int, p: Point) extends WidgetS
     if (cfg.slotsDef.slotMap.size > 1)
       super.handleTooltip(p, tip)
 
+  override def mouseClicked(p: Point, button: Int): Boolean =
+    cfg.slotsDef.slotMap.size > 1 && super.mouseClicked(p, button)
+
   override def draw(graphics: GuiGraphics, mouse: Point, partial: Float): Unit = {
     if (cfg.slotsDef.slotMap.size > 1) {
       super.draw(graphics, mouse, partial)

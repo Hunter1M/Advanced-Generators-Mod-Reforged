@@ -4,14 +4,18 @@ import net.bdew.generators.recipes.CarbonSourceRecipe
 import net.bdew.generators.registries.Recipes
 import net.bdew.lib.recipes.RecipeReloadListener
 import net.minecraft.core.RegistryAccess
-import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.{Item, ItemStack}
 import net.minecraft.world.item.crafting.RecipeManager
 
-object CarbonValueRegistry {
-  var recipes = Set.empty[CarbonSourceRecipe]
+import java.util.concurrent.ConcurrentHashMap
 
-  def refreshRecipes(manager: RecipeManager, ra: RegistryAccess): Unit = {
-    recipes = Recipes.carbonSource.from(manager).toSet
+object CarbonValueRegistry {
+  @volatile var recipes: List[CarbonSourceRecipe] = List.empty
+  private val valueCache = new ConcurrentHashMap[Item, Option[Float]]()
+
+  def refreshRecipes(manager: RecipeManager, ra: RegistryAccess): Unit = this.synchronized {
+    recipes = Recipes.carbonSource.from(manager).toList
+    valueCache.clear()
   }
 
   def init(): Unit = {
@@ -19,9 +23,20 @@ object CarbonValueRegistry {
     RecipeReloadListener.onClientRecipeUpdate.listen(refreshRecipes)
   }
 
-  def getValueOpt(stack: ItemStack): Option[Float] =
-    recipes.find(_.ingredient.test(stack)).map(_.carbonValue)
+  def getValueOpt(stack: ItemStack): Option[Float] = {
+    if (stack == null || stack.isEmpty) return None
+    if (!stack.isComponentsPatchEmpty) return recipes.find(_.ingredient.test(stack)).map(_.carbonValue)
+    val item = stack.getItem
+    var cached = valueCache.get(item)
+    if (cached == null) {
+      cached = recipes.find(_.ingredient.test(stack)).map(_.carbonValue)
+      valueCache.put(item, cached)
+    }
+    cached
+  }
 
-  def isValid(stack: ItemStack): Boolean =
-    recipes.exists(_.ingredient.test(stack))
+  def isValid(stack: ItemStack): Boolean = {
+    if (stack == null || stack.isEmpty) return false
+    getValueOpt(stack).isDefined
+  }
 }

@@ -32,7 +32,9 @@ object SyngasRecipeCategory extends IRecipeCategory[CarbonSourceRecipe] {
 
   override def getTitle: Component = Text.translate("advgenerators.recipe.syngas_conversion")
   override def getBackground: IDrawable = background
-  override def getIcon: IDrawable = JEIPlugin.guiHelper.createDrawableItemStack(new ItemStack(Machines.controllerSyngas.item.get()))
+  private lazy val categoryIcon: IDrawable =
+    JEIPlugin.guiHelper.createDrawableItemStack(new ItemStack(Machines.controllerSyngas.item.get()))
+  override def getIcon: IDrawable = categoryIcon
 
   override def getRegistryName(recipe: CarbonSourceRecipe): ResourceLocation =
     if (recipe == null) Generators.rl("jei/syngas")

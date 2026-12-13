@@ -21,10 +21,8 @@ class WidgetButton(val rect: Rect, text: Component, clicked: WidgetButton => Uni
 
   override def mouseClicked(p: Point, button: Int): Boolean = {
     val pp = p + rect.origin
-    if (super.mouseClicked(pp.x, pp.y, button)) {
-      clicked(this)
-      true
-    } else false
+    // Button/AbstractWidget already invokes OnPress -> clicked(this). Do not fire twice.
+    super.mouseClicked(pp.x, pp.y, button)
   }
 
   override def draw(graphics: GuiGraphics, mouse: Point, partial: Float): Unit = {

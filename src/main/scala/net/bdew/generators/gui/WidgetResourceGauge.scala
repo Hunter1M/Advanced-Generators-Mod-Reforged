@@ -20,7 +20,10 @@ class WidgetResourceGauge(val rect: Rect, overlay: Texture, dSlot: DataSlotResou
     dSlot.resource foreach { resource =>
       val color = resource.kind.getColor
       val icon = resource.kind.getTexture
-      val fillHeight = if (dSlot.getEffectiveCapacity > 0) rect.h * resource.amount / dSlot.getEffectiveCapacity else 0
+      val fillHeight =
+        if (dSlot.getEffectiveCapacity > 0)
+          Math.max(0.0, Math.min(rect.h.toDouble, rect.h.toDouble * resource.amount / dSlot.getEffectiveCapacity)).toFloat
+        else 0f
       parent.drawTextureTiled(graphics, Rect(rect.x, rect.y + rect.h - fillHeight, rect.w, fillHeight), icon, 16, 16, color)
     }
 

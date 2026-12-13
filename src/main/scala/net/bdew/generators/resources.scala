@@ -42,10 +42,10 @@ object Textures {
 }
 
 object GeneratorsResourceProvider extends ResourceProvider {
-  override def edge = ResourceLocation.parse("advgenerators:block/connected/edge")
-  override def arrow = ResourceLocation.parse("advgenerators:block/connected/arrow")
-  override def output = ResourceLocation.parse("advgenerators:block/connected/output")
-  override def disabled = ResourceLocation.parse("advgenerators:block/connected/disabled")
+  override val edge: ResourceLocation = ResourceLocation.parse("advgenerators:block/connected/edge")
+  override val arrow: ResourceLocation = ResourceLocation.parse("advgenerators:block/connected/arrow")
+  override val output: ResourceLocation = ResourceLocation.parse("advgenerators:block/connected/output")
+  override val disabled: ResourceLocation = ResourceLocation.parse("advgenerators:block/connected/disabled")
 
   override def btRsOff: Texture = Textures.Button16.rsOff
   override def btRsOn: Texture = Textures.Button16.rsOn

@@ -26,6 +26,10 @@ object ClientHandler {
     modBus.addListener((ev: RegisterMenuScreensEvent) => registerScreens(ev))
     modBus.addListener((ev: FMLClientSetupEvent) => clientSetup(ev))
     NeoForge.EVENT_BUS.addListener((ev: net.neoforged.neoforge.client.event.RecipesUpdatedEvent) => RecipeReloadListener.recipesUpdated(ev))
+    NeoForge.EVENT_BUS.addListener((_: net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent.LoggingOut) =>
+      GeneratorSoundManager.reset())
+    NeoForge.EVENT_BUS.addListener((ev: net.neoforged.neoforge.event.level.LevelEvent.Unload) =>
+      if (ev.getLevel.isClientSide) GeneratorSoundManager.reset())
   }
 
   def registerLoaders(ev: RegisterGeometryLoaders): Unit = {

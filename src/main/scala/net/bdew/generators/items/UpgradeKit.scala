@@ -6,12 +6,15 @@ import net.bdew.generators.registries.{Items, Recipes}
 import net.bdew.lib.PimpVanilla.pimpBlockReader
 import net.bdew.lib.multiblock.tile.TileController
 import net.minecraft.core.BlockPos
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.{SoundEvents, SoundSource}
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.context.UseOnContext
 import net.minecraft.world.item.{Item, ItemStack}
 import net.minecraft.world.level.Level
 import net.minecraft.core.registries.BuiltInRegistries
+import net.neoforged.neoforge.common.NeoForge
+import net.neoforged.neoforge.event.level.BlockEvent
 import org.apache.logging.log4j.{LogManager, Logger}
 
 class UpgradeKit extends Item(Items.upgradeKitProps) {
@@ -29,7 +32,8 @@ class UpgradeKit extends Item(Items.upgradeKitProps) {
     if (world.getBlockState(pos).getBlock == recipe.from)
       Some(pos)
     else
-      findCore(pos, world).flatMap(core => core.getModulePositions(recipe.from).headOption)
+      findCore(pos, world).flatMap(core =>
+        core.getModulePositions(recipe.from).find(p => world.isLoaded(p)))
   }
 
 
@@ -39,6 +43,7 @@ class UpgradeKit extends Item(Items.upgradeKitProps) {
 
     val player = Option(ctx.getPlayer)
     if (player.exists(_.isCrouching)) return InteractionResult.PASS
+    if (!player.exists(_.mayBuild())) return InteractionResult.PASS
 
     val recipe = Recipes.upgrade.from(world.getRecipeManager).find(_.item == this).getOrElse({
       log.warn(s"No upgrade recipe found for ${BuiltInRegistries.ITEM.getKey(this)}")
@@ -46,12 +51,22 @@ class UpgradeKit extends Item(Items.upgradeKitProps) {
     })
 
     val target = findBlockToUpgrade(pos, world, recipe).getOrElse(return InteractionResult.PASS)
+    if (!world.isLoaded(target)) return InteractionResult.PASS
 
     if (world.isClientSide) return InteractionResult.SUCCESS
 
+    val serverPlayer = player.get
+    if (!world.mayInteract(serverPlayer, target)) return InteractionResult.PASS
+
+    val breakEvent = new BlockEvent.BreakEvent(
+      world.asInstanceOf[ServerLevel], target, world.getBlockState(target), serverPlayer)
+    NeoForge.EVENT_BUS.post(breakEvent)
+    if (breakEvent.isCanceled) return InteractionResult.PASS
+
     val oldTile = recipe.from.getTE(world, target)
-    val oldConnected = oldTile.connected.value
-    val controllerOpt = oldConnected.flatMap(world.getTileSafe[TileController](_))
+    val oldConnected = oldTile.connected.value.filter(p => world.isLoaded(p))
+    val controllerOpt = oldConnected.flatMap(p => world.getTileSafe[TileController](p))
+    val previousRevalidate = controllerOpt.map(_.revalidateOnNextTick)
 
     // Replace block without triggering neighbor updates yet so modules bridged
     // through this position are never stranded while upgrading.
@@ -69,7 +84,8 @@ class UpgradeKit extends Item(Items.upgradeKitProps) {
 
     controllerOpt.foreach { controller =>
       newTile.connect(controller)
-      controller.revalidateOnNextTick = false
+      // Do not erase a validation already queued by a previous structural change.
+      controller.revalidateOnNextTick = previousRevalidate.getOrElse(false)
       controller.modulesChanged = true
     }
 

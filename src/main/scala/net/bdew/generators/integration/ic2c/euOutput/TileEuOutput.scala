@@ -63,12 +63,25 @@ class TileEuOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockState,
     else getCore.map(c => Math.max(0L, Math.floor(c.power.capacity * ratio).toLong)).getOrElse(0L)
   }
 
+  private var budgetTick: Long = -1L
+  private var extractedThisTick: Long = 0L
+
+  private def remainingTickBudget: Long = {
+    val now = if (getLevel != null) getLevel.getGameTime else 0L
+    if (now != budgetTick) {
+      budgetTick = now
+      extractedThisTick = 0L
+    }
+    Math.max(0L, tier.maxPowerLong - extractedThisTick)
+  }
+
   def extractEu(maxEu: Long, simulate: Boolean): Long = {
     if (maxEu <= 0L || ratio <= 0D) return 0L
-    val toTake = Math.min(maxEu, availableEu)
+    val toTake = Math.min(Math.min(maxEu, availableEu), remainingTickBudget)
     if (toTake <= 0L) return 0L
     if (!simulate) {
       getCore.foreach(c => c.power.extract(toTake.toDouble / ratio, false))
+      extractedThisTick += toTake
       outputTracker.track(facing, toTake.toFloat)
     }
     toTake

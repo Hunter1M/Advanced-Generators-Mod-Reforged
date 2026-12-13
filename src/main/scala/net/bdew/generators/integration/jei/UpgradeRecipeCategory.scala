@@ -26,7 +26,9 @@ object UpgradeRecipeCategory extends IRecipeCategory[UpgradeRecipe] {
 
   override def getTitle: Component = Text.translate("advgenerators.recipe.upgrade")
   override def getBackground: IDrawable = background
-  override def getIcon: IDrawable = JEIPlugin.guiHelper.createDrawableItemStack(new ItemStack(Items.upgradeKit.get()))
+  private lazy val categoryIcon: IDrawable =
+    JEIPlugin.guiHelper.createDrawableItemStack(new ItemStack(Items.upgradeKit.get()))
+  override def getIcon: IDrawable = categoryIcon
   override def getRegistryName(recipe: UpgradeRecipe): ResourceLocation =
     if (recipe == null) Generators.rl("jei/upgrade")
     else ids.getOrDefault(recipe, Generators.rl("jei/upgrade/" + System.identityHashCode(recipe)))

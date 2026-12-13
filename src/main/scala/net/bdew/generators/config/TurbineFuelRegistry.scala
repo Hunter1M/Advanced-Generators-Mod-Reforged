@@ -13,25 +13,30 @@ import net.minecraft.world.level.material.{Fluid, Fluids => VanillaFluids}
 import net.neoforged.neoforge.fluids.FluidStack
 import org.apache.logging.log4j.LogManager
 
+import java.util.concurrent.ConcurrentHashMap
 import scala.jdk.CollectionConverters._
 import scala.util.Try
 
 object TurbineFuelRegistry {
   private val log = LogManager.getLogger
 
-  var recipes = Set.empty[LiquidFuelRecipe]
+  @volatile var recipes: List[LiquidFuelRecipe] = List.empty
+  // Hot path: turbines query the current fuel every tick. Cache the fully resolved value
+  // (config/recipe/external precedence) per fluid and clear it on every reload.
+  private val valueCache = new ConcurrentHashMap[Fluid, java.lang.Float]()
 
   private case class ConfiguredFuel(fluid: Option[Fluid], tag: Option[TagKey[Fluid]], value: Float) {
     def matches(f: Fluid): Boolean =
-      fluid.contains(f) || tag.exists(t => f.builtInRegistryHolder().is(t))
+      f != null && (fluid.contains(f) || tag.exists(t => f.builtInRegistryHolder().is(t)))
   }
 
-  private var configuredFuels = List.empty[ConfiguredFuel]
-  private var multiplier = 1.0F
-  private var configLoaded = false
+  @volatile private var configuredFuels = List.empty[ConfiguredFuel]
+  @volatile private var multiplier = 1.0F
+  @volatile private var configLoaded = false
 
-  def refreshRecipes(manager: RecipeManager, ra: RegistryAccess): Unit = {
-    recipes = Recipes.liquidFuel.from(manager).toSet
+  def refreshRecipes(manager: RecipeManager, ra: RegistryAccess): Unit = this.synchronized {
+    recipes = Recipes.liquidFuel.from(manager).toList
+    valueCache.clear()
     ExternalFuels.clearCache()
     // Fuels can depend on tags/fluids from other mods, so refresh after recipes too.
     refreshConfig()
@@ -43,7 +48,8 @@ object TurbineFuelRegistry {
   }
 
   /** Re-read the [Fuels] config section. Safe to call from config loading/reloading events. */
-  def refreshConfig(): Unit = {
+  def refreshConfig(): Unit = this.synchronized {
+    valueCache.clear()
     ExternalFuels.clearCache()
     try {
       multiplier = Config.Fuels.multiplier()
@@ -106,12 +112,17 @@ object TurbineFuelRegistry {
   def isValidFuel(f: Fluid): Boolean = getFuelValue(f) > 0F
 
   def getFuelValue(f: Fluid): Float = {
+    if (f == null || f == VanillaFluids.EMPTY) return 0.0F
+    val cached = valueCache.get(f)
+    if (cached != null) return cached.floatValue()
     ensureConfig()
     val base = configuredFuels.find(_.matches(f)).map(_.value)
       .orElse(recipes.find(_.input.matches(f)).map(_.fePerMb))
       .getOrElse(ExternalFuels.fePerMb(f))
     val result = base * multiplier
-    if (result.isFinite && result > 0.0F) result else 0.0F
+    val value = if (result.isFinite && result > 0.0F) result else 0.0F
+    valueCache.put(f, java.lang.Float.valueOf(value))
+    value
   }
 
   /**

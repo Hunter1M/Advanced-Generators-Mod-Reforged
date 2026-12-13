@@ -44,10 +44,11 @@ class TileFluidOutputSelect(teType: BlockEntityType[_], pos: BlockPos, state: Bl
 
   def getTargetFluidHandler(d: Direction): Option[IFluidHandler] = {
     val target = getBlockPos.offset(d.getNormal)
+    if (getLevel == null || !getLevel.isLoaded(target)) return None
     List(
       Option(getLevel.getCapability(Capabilities.FluidHandler.BLOCK, target, d.getOpposite)),
       Option(getLevel.getCapability(Capabilities.FluidHandler.BLOCK, target, null))
-    ).flatten.headOption
+    ).flatten.headOption.filter(_.getTanks > 0)
   }
 
   override def canConnectToFace(d: Direction): Boolean =
@@ -57,7 +58,7 @@ class TileFluidOutputSelect(teType: BlockEntityType[_], pos: BlockPos, state: Bl
 
   override def doOutput(face: Direction, cfg: OutputConfigFluidSlots): Unit = {
     for {
-      source <- outputSourceForSide(face) if checkCanOutput(cfg)
+      source <- outputSourceForSide(face)
       target <- getTargetFluidHandler(face)
     } {
       val filled = FluidHelper.pushFluid(source, target)

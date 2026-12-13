@@ -20,11 +20,13 @@ abstract class TileRedstoneSensorModule(val kind: ModuleType, val system: Redsto
 
   override def connect(target: TileController): Unit = {
     super.connect(target)
-    for {
-      core <- Misc.asInstanceOpt(target, classOf[CIRedstoneSensors])
-      sensor <- core.redstoneSensorsType.headOption
-    } {
-      config := SensorPair(sensor, sensor.defaultParameter)
+    if (connected.value.contains(target.getBlockPos)) {
+      for {
+        core <- Misc.asInstanceOpt(target, classOf[CIRedstoneSensors])
+        sensor <- core.redstoneSensorsType.headOption
+      } {
+        config := SensorPair(sensor, sensor.defaultParameter)
+      }
     }
   }
   override def coreRemoved(): Unit = {

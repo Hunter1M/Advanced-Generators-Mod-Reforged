@@ -17,7 +17,9 @@ class BlockFluidOutputSelect extends BaseModule[TileFluidOutputSelect](Modules.f
   override def canConnectRedstone(state: BlockState, world: BlockGetter, pos: BlockPos, side: Direction): Boolean = true
 
   override def useItemOn(stack: ItemStack, state: BlockState, world: Level, pos: BlockPos, player: Player, hand: InteractionHand, hit: BlockHitResult): ItemInteractionResult = {
-    if (!world.isClientSide) {
+    // Sneaking must be a no-op on both sides; otherwise the client falls through to
+    // BucketItem while the server consumes the interaction.
+    if (!player.isCrouching && !world.isClientSide) {
       if (FluidHelper.blockFluidInteract(world, pos, player, hand, hit.getDirection))
         return ItemInteractionResult.CONSUME
     }

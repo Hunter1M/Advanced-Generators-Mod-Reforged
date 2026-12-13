@@ -73,7 +73,10 @@ class TileEuOutputIc2(teType: BlockEntityType[_], pos: BlockPos, state: BlockSta
   }
 
   override def emitsEnergyTo(acceptor: IEnergyAcceptor, direction: Direction): Boolean =
-    getCore.isDefined && facing == direction
+    // Do not depend on getCore here: if this module's chunk loads before the controller's,
+    // IC2 caches the emitting face while the core is absent and never refreshes it.
+    // getOfferedEnergy() already returns 0 while disconnected or when redstone disables output.
+    facing == direction
 
   override def facingChanged(): Unit = {
     super.facingChanged()

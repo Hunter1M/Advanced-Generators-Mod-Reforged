@@ -21,11 +21,12 @@ abstract class DataSlotTankBase(sz: Int) extends FluidTank(sz) with IFluidTank w
   }
 
   def load(t: CompoundTag, k: UpdateKind.Value): Unit = {
-    setFluid(FluidStack.EMPTY)
+    // Load silently; the parent sync/save path will notify once for the whole packet.
+    super.setFluid(FluidStack.EMPTY)
     val tag = t.getCompound(name)
-    setFluid(net.bdew.lib.nbt.converters.TFluidStack.decode(tag.getCompound("Fluid")).getOrElse(FluidStack.EMPTY))
+    super.setFluid(net.bdew.lib.nbt.converters.TFluidStack.decode(tag.getCompound("Fluid")).getOrElse(FluidStack.EMPTY))
     if (sendCapacityOnUpdateKind.contains(k) && tag.contains("size"))
-      setCapacity(tag.getInt("size"))
+      super.setCapacity(tag.getInt("size"))
   }
 
   override def setFluid(fluid: FluidStack): Unit = execWithChangeNotify(super.setFluid(fluid))

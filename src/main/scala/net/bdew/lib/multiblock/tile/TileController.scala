@@ -71,19 +71,23 @@ trait TileController extends TileDataSlotsTicking {
   def moduleConnected(module: TileModule): Boolean = {
     if (acceptNewModules) {
       val pos = module.getBlockPos
+      val wasPresent = modules.contains(pos)
       modules.add(pos)
       if (getLevel != null && getLevel.isLoaded(pos)) {
         val key = BuiltInRegistries.BLOCK.getKey(getLevel.getBlockState(pos).getBlock)
         if (key != null) moduleKinds.put(pos, key)
       }
-      sendUpdateToClients()
-      modulesChanged = true
+      if (!wasPresent) {
+        modules.updated()
+        modulesChanged = true
+      }
       true
     } else false
   }
 
   def moduleRemoved(module: TileModule): Unit = {
-    modules.remove(module.getBlockPos)
+    if (modules.remove(module.getBlockPos))
+      modules.updated()
     moduleKinds.remove(module.getBlockPos)
     sendUpdateToClients()
     revalidateOnNextTick = true
@@ -94,6 +98,7 @@ trait TileController extends TileDataSlotsTicking {
     acceptNewModules = false
     getModuleTiles[TileModule].foreach(_.coreRemoved())
     modules.clear()
+    modules.updated()
     moduleKinds.clear()
   }
 
@@ -103,7 +108,7 @@ trait TileController extends TileDataSlotsTicking {
       getLevel.isLoaded(x) && (getLevel.getTileSafe[TileModule](x).isEmpty || getLevel.getBlockSafe[BlockModule[TileModule]](x).isEmpty)
     }).foreach(x => {
       BdLib.logWarn("Block at %s is not a valid module, removing from machine %s at %s", x, this.getClass.getSimpleName, getBlockPos)
-      modules.remove(x)
+      if (modules.remove(x)) modules.updated()
       moduleKinds.remove(x)
     })
     // Record block IDs for all currently loaded modules so future chunk unloads preserve capacities.
@@ -123,13 +128,23 @@ trait TileController extends TileDataSlotsTicking {
     }
     val reachable = Tools.findReachableModules(getLevel, getBlockPos, modules.toSet)
     // A controller can be replaced without its modules being broken; re-adopt
-    // modules that still point at this controller position.
+    // modules that still point at this controller position, but only if they are
+    // still valid for this machine's module limits and compatibility rules.
     if (acceptNewModules) {
-      for (pos <- reachable) {
-        modules.add(pos)
-        if (getLevel.isLoaded(pos)) {
-          val key = BuiltInRegistries.BLOCK.getKey(getLevel.getBlockState(pos).getBlock)
-          if (key != null) moduleKinds.put(pos, key)
+      for (pos <- reachable if !modules.contains(pos)) {
+        val module = getLevel.getTileSafe[TileModule](pos)
+        val kindAllowed = getBlockForModule(pos) match {
+          case Some(bm: BlockModule[_]) =>
+            cfg.modules().get(bm.kind).exists(limit => getNumOfModules(bm.kind) < limit)
+          case _ => false
+        }
+        if (kindAllowed && module.exists(_.canConnectToCore(getBlockPos))) {
+          modules.add(pos)
+          if (getLevel.isLoaded(pos)) {
+            val key = BuiltInRegistries.BLOCK.getKey(getLevel.getBlockState(pos).getBlock)
+            if (key != null) moduleKinds.put(pos, key)
+          }
+          modules.updated()
         }
       }
     }

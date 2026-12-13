@@ -15,7 +15,8 @@ class WidgetOutputDisplay extends WidgetSubContainer(Rect(20, 0, 88, 18))
 
 class WidgetOutputRow(p: Point, te: CIOutputFaces, output: Int) extends WidgetMultiPane(new Rect(p, 108, 18)) {
   add(new WidgetOutputIcon(Point(1, 1), te, output))
-  val emptyPane: WidgetSubContainer = addPane(new WidgetSubContainer(rect))
+  // The row already carries its own origin; using the row rect here would offset twice.
+  val emptyPane: WidgetSubContainer = addPane(new WidgetSubContainer(new Rect(0f, 0f, rect.w, rect.h)))
   val powerPane: WidgetPowerOutput = addPane(new WidgetPowerOutput(te, output))
   val fluidSlotsPane: WidgetFluidSlotsOutput = addPane(new WidgetFluidSlotsOutput(te, output))
   val itemPane: WidgetItemsOutput = addPane(new WidgetItemsOutput(te, output))

@@ -3,13 +3,17 @@ package net.bdew.lib.capabilities
 import net.minecraft.core.Direction
 
 class SidedCapHandler[T <: AnyRef](factory: Direction => T, allowNull: Boolean = true) {
-  val handlers: Map[Direction, T] = (for (side <- Direction.values.toList :+ null) yield {
-    if (allowNull || side != null)
-      side -> factory(side)
-    else
-      side -> null.asInstanceOf[T]
-  }).toMap
+  // Ordinal-indexed array plus a slot for the unsided (null) query.
+  private val handlers: Array[T] = {
+    val arr = new Array[AnyRef](7).asInstanceOf[Array[T]]
+    for (side <- Direction.values())
+      arr(side.ordinal()) = factory(side)
+    if (allowNull)
+      arr(6) = factory(null)
+    arr
+  }
 
-  def get(side: Direction): T = handlers.getOrElse(side, null.asInstanceOf[T])
+  def get(side: Direction): T =
+    handlers(if (side == null) 6 else side.ordinal())
   def invalidate(): Unit = {}
 }

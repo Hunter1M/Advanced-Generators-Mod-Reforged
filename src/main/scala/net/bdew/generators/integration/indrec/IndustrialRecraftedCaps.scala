@@ -1,12 +1,12 @@
 package net.bdew.generators.integration.indrec
 
 import com.portingdeadmods.indrec.IRCapabilities
-import com.portingdeadmods.indrec.api.blockentities.GeneratorBlockEntity
-import com.portingdeadmods.indrec.api.energy.{EnergyHandler, EnergyTier}
-import com.portingdeadmods.indrec.registries.IREnergyTiers
+import com.portingdeadmods.indrec.api.energy.{EnergyHandler, EnergyTier, TieredEnergy}
+import com.portingdeadmods.indrec.registries.{IRNetworks, IREnergyTiers}
 import net.bdew.generators.integration.ic2c.IC2Tier
 import net.bdew.generators.integration.ic2c.euOutput.TileEuOutput
 import net.minecraft.core.Direction
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent
@@ -36,8 +36,9 @@ object IndustrialRecraftedCaps {
         teType.asInstanceOf[BlockEntityType[TileEuOutput]],
         (te: TileEuOutput, side: Direction) => {
           // Industrial Recrafted queries using the direction pointing from the asker into this block.
+          // It also queries with a null side for cable connection checks and network transport.
           val handler: EnergyHandler =
-            if (side == null || side.getOpposite != te.facing) null
+            if (side != null && side.getOpposite != te.facing) null
             else new ModuleEnergy(te, resolveTier(te.tier))
           handler
         }
@@ -49,8 +50,23 @@ object IndustrialRecraftedCaps {
     val level = te.getLevel
     if (level == null || level.isClientSide || !te.isOutputEnabledForFacing) return
     val facing = te.facing
-    val energy = new ModuleEnergy(te, resolveTier(te.tier))
-    GeneratorBlockEntity.transportEnergy(level, te.getBlockPos, energy)
+    val tier = resolveTier(te.tier)
+    val energy = new ModuleEnergy(te, tier)
+
+    // GeneratorBlockEntity.transportEnergy passes an empty Direction[] which IR treats as
+    // "all six sides". Supply only the configured output face instead.
+    val offered = Math.min(tier.maxOutput(), energy.getEnergyStored)
+    if (offered > 0) {
+      val remainder = IRNetworks.ENERGY.get().transport(
+        level.asInstanceOf[ServerLevel],
+        te.getBlockPos,
+        new TieredEnergy(offered, tier),
+        facing
+      )
+      val moved = offered - remainder.energy()
+      if (moved > 0) energy.drainEnergy(moved, false)
+    }
+
     pushToNeighbour(level, te, facing, energy)
   }
 

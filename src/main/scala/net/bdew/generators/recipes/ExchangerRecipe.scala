@@ -14,23 +14,32 @@ abstract class ExchangerRecipeSerializer[T <: ExchangerRecipe] extends BaseMachi
   override def fromJson(recipeId: ResourceLocation, obj: JsonObject): T = {
     (obj.get("input"), obj.get("output"), obj.get("heat")) match {
       case (JSObj(input), JSObj(output), JSDouble(heat)) =>
+        if (!heat.isFinite || heat <= 0D)
+          throw new JsonSyntaxException("heat must be positive and finite")
+        val inputAmount = Option(input.get("amount")).map(_.getAsDouble)
+          .getOrElse(throw new JsonSyntaxException("input.amount is required"))
+        val outputAmount = Option(output.get("amount")).map(_.getAsDouble)
+          .getOrElse(throw new JsonSyntaxException("output.amount is required"))
+        if (!inputAmount.isFinite || inputAmount <= 0D || !outputAmount.isFinite || outputAmount <= 0D)
+          throw new JsonSyntaxException("input.amount and output.amount must be positive and finite")
         recipeFactory(recipeId,
           MixedIngredient.fromJson(input),
           ResourceOutput.fromJson(output),
-          input.get("amount").getAsDouble / heat,
-          output.get("amount").getAsDouble / heat
+          inputAmount / heat,
+          outputAmount / heat
         )
       case _ => throw new JsonSyntaxException("Input and output objects required")
     }
   }
 
   override def fromNetwork(recipeId: ResourceLocation, buff: FriendlyByteBuf): T = {
-    recipeFactory(recipeId,
-      MixedIngredient.fromPacket(buff),
-      ResourceOutput.fromPacket(buff),
-      buff.readDouble(),
-      buff.readDouble()
-    )
+    val input = MixedIngredient.fromPacket(buff)
+    val output = ResourceOutput.fromPacket(buff)
+    val inPerHU = buff.readDouble()
+    val outPerHU = buff.readDouble()
+    if (!inPerHU.isFinite || inPerHU <= 0D || !outPerHU.isFinite || outPerHU <= 0D)
+      throw new IllegalArgumentException("Exchanger recipe conversion rates must be positive and finite")
+    recipeFactory(recipeId, input, output, inPerHU, outPerHU)
   }
 
   override def toNetwork(buffer: FriendlyByteBuf, recipe: T): Unit = {

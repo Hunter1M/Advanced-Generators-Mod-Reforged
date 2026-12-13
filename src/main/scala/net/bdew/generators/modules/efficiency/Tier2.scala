@@ -32,6 +32,6 @@ class TileEfficiencyUpgradeTier2(teType: BlockEntityType[_], pos: BlockPos, stat
 
   override def canConnectToCore(br: BlockPos): Boolean =
     super.canConnectToCore(br) && getLevel.getTileSafe[TileFuelTurbineController](br).exists(controller =>
-      controller.getNumOfModules(Modules.efficiencyUpgradeTier1) == 1
+      controller.getNumOfModules(Modules.efficiencyUpgradeTier1) >= 1
     )
 }

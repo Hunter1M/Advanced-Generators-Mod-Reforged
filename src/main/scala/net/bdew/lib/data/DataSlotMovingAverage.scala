@@ -8,20 +8,23 @@ import scala.collection.mutable
 
 case class DataSlotMovingAverage(name: String, parent: DataSlotContainer, size: Int) extends DataSlot {
   val values: mutable.Queue[Double] = mutable.Queue.empty[Double]
+  private var runningSum = 0D
   var average: Double = 0
 
   setUpdate(UpdateKind.GUI, UpdateKind.SAVE)
 
   def reset(): Unit = {
     values.clear()
+    runningSum = 0D
     average = 0
   }
 
   def update(v: Double): Unit = {
+    if (size > 0 && values.length >= size)
+      runningSum -= values.dequeue()
     values += v
-    if (values.length > size)
-      values.dequeue()
-    average = values.sum / values.length
+    runningSum += v
+    average = if (values.nonEmpty) runningSum / values.length else 0D
     parent.dataSlotChanged(this)
   }
 
@@ -57,7 +60,8 @@ case class DataSlotMovingAverage(name: String, parent: DataSlotContainer, size: 
           }
         }
       }
-      average = if (values.nonEmpty) values.sum / values.length else 0D
+      runningSum = values.sum
+      average = if (values.nonEmpty) runningSum / values.length else 0D
     }
   }
 }

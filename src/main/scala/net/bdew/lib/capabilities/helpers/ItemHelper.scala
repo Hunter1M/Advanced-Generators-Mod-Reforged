@@ -18,6 +18,9 @@ object ItemHelper {
     getItemHandler(stack).isDefined
 
   def getItemHandler(world: Level, pos: BlockPos, side: Direction): Option[IItemHandler] = {
+    // getCapability/getBlockEntity both load chunks. Never touch an unloaded position from
+    // a ticking machine, otherwise cross-chunk lookups synchronously force-load terrain.
+    if (world == null || !world.isLoaded(pos)) return None
     Option(world.getCapability(Capabilities.ItemHandler.BLOCK, pos, side)).orElse {
       val tile = world.getBlockEntity(pos)
       if (tile == null) None
@@ -34,22 +37,31 @@ object ItemHelper {
 
   def pushItems(from: IItemHandler, to: IItemHandler, maxItems: Int = Int.MaxValue, filter: ItemStack => Boolean = !_.isEmpty): Unit = {
     var itemsPushed = 0
-    for {
-      fromSlot <- 0 until from.getSlots if filter(from.getStackInSlot(fromSlot))
-      toSlot <- 0 until to.getSlots
-    } {
-      val canExtract = from.extractItem(fromSlot, maxItems - itemsPushed, true)
-      if (!canExtract.isEmpty) {
-        val leftAfterInsert = to.insertItem(toSlot, canExtract, false)
-        if (leftAfterInsert == null) {
-          from.extractItem(fromSlot, canExtract.getCount, false)
-          itemsPushed += canExtract.getCount
-        } else {
-          from.extractItem(fromSlot, canExtract.getCount - leftAfterInsert.getCount, false)
-          itemsPushed += canExtract.getCount - leftAfterInsert.getCount
+    var fromSlot = 0
+    while (fromSlot < from.getSlots && itemsPushed < maxItems) {
+      if (filter(from.getStackInSlot(fromSlot))) {
+        val canExtract = from.extractItem(fromSlot, maxItems - itemsPushed, true)
+        if (!canExtract.isEmpty) {
+          // Never hand the simulated stack itself to another handler: some modded
+          // handlers mutate the input stack, which corrupts the source count.
+          var remaining = canExtract.copy()
+          var toSlot = 0
+          while (toSlot < to.getSlots && !remaining.isEmpty && itemsPushed < maxItems) {
+            val offered = remaining.copy()
+            val original = offered.getCount
+            val leftAfterInsert = to.insertItem(toSlot, offered, false)
+            val left = if (leftAfterInsert == null) 0 else Math.max(0, leftAfterInsert.getCount)
+            val moved = Math.max(0, Math.min(original, original - left))
+            if (moved > 0) {
+              from.extractItem(fromSlot, moved, false)
+              itemsPushed += moved
+              remaining.shrink(moved)
+            }
+            toSlot += 1
+          }
         }
-        if (itemsPushed >= maxItems) return
       }
+      fromSlot += 1
     }
   }
 }

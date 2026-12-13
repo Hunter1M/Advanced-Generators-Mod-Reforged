@@ -12,14 +12,18 @@ import net.minecraft.world.level.Level
 import net.minecraft.world.level.block.entity.BlockEntity
 
 trait TileDataSlots extends TileExtended with DataSlotContainer {
+  // Slots are registered during construction and never removed; compute these once.
+  private lazy val hasModelDataSlots = dataSlots.values.exists(_.updateKind.contains(UpdateKind.MODEL_DATA))
+  private lazy val hasRenderSlots = dataSlots.values.exists(_.updateKind.contains(UpdateKind.RENDER))
+
   persistSave.listen(doSave(UpdateKind.SAVE, _))
   persistLoad.listen(doLoad(UpdateKind.SAVE, _))
   sendClientUpdate.listen(doSave(UpdateKind.WORLD, _))
   handleClientUpdate.listen { tag =>
     doLoad(UpdateKind.WORLD, tag)
-    if (dataSlots.values.exists(_.updateKind.contains(UpdateKind.MODEL_DATA)))
+    if (hasModelDataSlots)
       requestModelDataUpdate()
-    if (dataSlots.values.exists(_.updateKind.contains(UpdateKind.RENDER)))
+    if (hasRenderSlots)
       Client.doRenderUpdate(getBlockPos)
   }
 
@@ -33,10 +37,10 @@ trait TileDataSlots extends TileExtended with DataSlotContainer {
       if (!getWorldObject.isClientSide && slot.updateKind.contains(UpdateKind.WORLD))
         sendUpdateToClients()
 
-      if (slot.updateKind.contains(UpdateKind.SAVE))
+      if (!getWorldObject.isClientSide && slot.updateKind.contains(UpdateKind.SAVE))
         getWorldObject.blockEntityChanged(getBlockPos)
 
-      if (slot.updateKind.contains(UpdateKind.UPDATE)) {
+      if (!getWorldObject.isClientSide && slot.updateKind.contains(UpdateKind.UPDATE)) {
         getLevel.updateNeighborsAt(getBlockPos, getBlockState.getBlock)
       }
     }

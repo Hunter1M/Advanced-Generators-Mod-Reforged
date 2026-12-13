@@ -19,7 +19,7 @@ object UpdateKind extends Enumeration {
   /**
    * Changes should update model data on clients
    */
-  val MODEL_DATA: UpdateKind.Value = Value("RENDER")
+  val MODEL_DATA: UpdateKind.Value = Value("MODEL_DATA")
 
   /**
    * Changes should cause a render update on clients

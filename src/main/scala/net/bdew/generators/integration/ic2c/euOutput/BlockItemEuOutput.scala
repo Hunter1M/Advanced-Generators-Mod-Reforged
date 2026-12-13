@@ -12,6 +12,6 @@ class BlockItemEuOutput(block: BlockEuOutput) extends ModuleBlockItem(block, Blo
   override def getTooltip(stack: ItemStack, world: Level, flags: TooltipFlag): List[Component] =
     Text.translate("advgenerators.tooltip.eu",
       Text.string(block.tier.number.toString).withStyle(ChatFormatting.YELLOW),
-      Text.string(DecFormat.thousandsFmt.format(block.tier.maxPower)).withStyle(ChatFormatting.YELLOW)
+      Text.string(DecFormat.round(block.tier.maxPower)).withStyle(ChatFormatting.YELLOW)
     ) +: super.getTooltip(stack, world, flags)
 }

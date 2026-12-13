@@ -32,7 +32,9 @@ object TurbineFuelRecipeCategory extends IRecipeCategory[LiquidFuelRecipe] {
 
   override def getTitle: Component = Text.translate("advgenerators.recipe.turbine_fuels")
   override def getBackground: IDrawable = background
-  override def getIcon: IDrawable = JEIPlugin.guiHelper.createDrawableItemStack(new ItemStack(Machines.controllerFuelTurbine.item.get()))
+  private lazy val categoryIcon: IDrawable =
+    JEIPlugin.guiHelper.createDrawableItemStack(new ItemStack(Machines.controllerFuelTurbine.item.get()))
+  override def getIcon: IDrawable = categoryIcon
 
   override def getRegistryName(recipe: LiquidFuelRecipe): ResourceLocation =
     if (recipe == null) Generators.rl("jei/turbine_fuel")
@@ -60,10 +62,17 @@ object TurbineFuelRecipeCategory extends IRecipeCategory[LiquidFuelRecipe] {
       .getOrElse(Nil)
       .filter(_.input.fluids.nonEmpty)
 
+    var groupIndex = 0
     val effectiveDatapack = datapack.flatMap { recipe =>
-      val effective = recipe.input.fluids.headOption.map(TurbineFuelRegistry.getFuelValue).getOrElse(recipe.fePerMb)
-      if (effective > 0F) Some(new LiquidFuelRecipe(recipe.id, recipe.input, effective))
-      else None
+      // A tag may contain fluids with different effective values. headOption showed one
+      // arbitrary value for the whole tag and hid the other fluids; split into groups.
+      recipe.input.fluids.toList.groupBy(TurbineFuelRegistry.getFuelValue).toList.flatMap {
+        case (effective, fluids) if effective > 0F && fluids.nonEmpty =>
+          groupIndex += 1
+          val id = Generators.rl(s"jei/turbine_fuel/${recipe.id.getNamespace}/${recipe.id.getPath}/$groupIndex")
+          Some(new LiquidFuelRecipe(id, FluidIngredient(fluids.map(f => GenIngredient.of(f)).toSet), effective))
+        case _ => None
+      }
     }
 
     val dynamicExtras = TurbineFuelRegistry.discoveredExtraFuels(datapack).zipWithIndex.map { case ((fluid, fePerMb), idx) =>

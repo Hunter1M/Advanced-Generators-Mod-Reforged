@@ -65,6 +65,7 @@ abstract class TileOutput[T <: OutputConfig](teType: BlockEntityType[_], pos: Bl
       val actuallyAdded = toAdd.filter(x => core.newOutput(getBlockPos, x, makeCfgObject(x)) >= 0)
       if (actuallyAdded.nonEmpty || toRemove.nonEmpty) {
         onConnectionsChanged(actuallyAdded, toRemove)
+        getLevel.invalidateCapabilities(getBlockPos)
         sendUpdateToClients()
       }
     }

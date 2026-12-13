@@ -38,19 +38,36 @@ abstract class FluidMultiHandler() extends IFluidHandler {
   }
 
   override def drain(resource: FluidStack, action: IFluidHandler.FluidAction): FluidStack = {
-    for (tank <- handlers) {
-      val drained = tank.drain(resource, action)
-      if (!drained.isEmpty) return drained
+    if (resource.isEmpty) return FluidStack.EMPTY
+    var remaining = resource.getAmount
+    var result: FluidStack = FluidStack.EMPTY
+    for (tank <- handlers if remaining > 0) {
+      val drained = tank.drain(resource.copyWithAmount(remaining), action)
+      if (!drained.isEmpty) {
+        if (result.isEmpty) result = drained.copy()
+        else result.grow(drained.getAmount)
+        remaining -= drained.getAmount
+      }
     }
-    FluidStack.EMPTY
+    result
   }
 
   override def drain(maxDrain: Int, action: IFluidHandler.FluidAction): FluidStack = {
-    for (tank <- handlers) {
-      val drained = tank.drain(maxDrain, action)
-      if (!drained.isEmpty) return drained
+    if (maxDrain <= 0) return FluidStack.EMPTY
+    var remaining = maxDrain
+    var result: FluidStack = FluidStack.EMPTY
+    for (tank <- handlers if remaining > 0) {
+      val simulated = tank.drain(remaining, IFluidHandler.FluidAction.SIMULATE)
+      if (!simulated.isEmpty && (result.isEmpty || result.getFluid == simulated.getFluid)) {
+        val drained = tank.drain(remaining, action)
+        if (!drained.isEmpty) {
+          if (result.isEmpty) result = drained.copy()
+          else result.grow(drained.getAmount)
+          remaining -= drained.getAmount
+        }
+      }
     }
-    FluidStack.EMPTY
+    result
   }
 }
 

@@ -29,10 +29,10 @@ object Sensors extends RedstoneSensors[BlockEntity] {
     SensorPower,
     SensorTank[TileSteamTurbineController]("turbine.steam", "steamTank", _.steam),
     SensorNumber[TileSteamTurbineController, Double]("turbine.speed", "turbine", _.speed, Vector(
-      ParameterNumber("turbine.speed.stop", "turbineStop", _ <= 0, "0"),
-      ParameterNumber("turbine.speed.low", "turbineLow", _ > 0, "0"),
-      ParameterNumber("turbine.speed.medium", "turbineMed", _ >= Config.SteamTurbine.maxRPM() / 2, DecFormat.round(Config.SteamTurbine.maxRPM() / 2)),
-      ParameterNumber("turbine.speed.high", "turbineHigh", _ >= Config.SteamTurbine.maxRPM(), DecFormat.round(Config.SteamTurbine.maxRPM()))
+      ParameterNumber("turbine.speed.stop", "turbineStop", _ <= 0, () => "0"),
+      ParameterNumber("turbine.speed.low", "turbineLow", _ > 0, () => "0"),
+      ParameterNumber("turbine.speed.medium", "turbineMed", _ >= Config.SteamTurbine.maxRPM() / 2, () => DecFormat.round(Config.SteamTurbine.maxRPM() / 2)),
+      ParameterNumber("turbine.speed.high", "turbineHigh", _ >= Config.SteamTurbine.maxRPM(), () => DecFormat.round(Config.SteamTurbine.maxRPM()))
     ))
   )
 
@@ -43,10 +43,10 @@ object Sensors extends RedstoneSensors[BlockEntity] {
     SensorResource[TileExchangerController]("exchanger.cold.input", "coldIn", _.coolerIn),
     SensorResource[TileExchangerController]("exchanger.cold.output", "coldOut", _.heaterOut),
     SensorNumber[TileExchangerController, Double]("exchanger.heat", "heat", _.heat, Vector(
-      ParameterNumber("heat.exchanger.cold", "heatCold", _ <= 0, "0"),
-      ParameterNumber("heat.exchanger.low", "heatLow", x => x > 0 && x < Config.HeatExchanger.startHeating(), DecFormat.round(Config.HeatExchanger.startHeating())),
-      ParameterNumber("heat.exchanger.medium", "heatMed", _ >= Config.HeatExchanger.startHeating(), DecFormat.round(Config.HeatExchanger.startHeating())),
-      ParameterNumber("heat.exchanger.high", "heatHigh", _ >= Config.HeatExchanger.maxHeat(), DecFormat.round(Config.HeatExchanger.maxHeat()))
+      ParameterNumber("heat.exchanger.cold", "heatCold", _ <= 0, () => "0"),
+      ParameterNumber("heat.exchanger.low", "heatLow", x => x > 0 && x < Config.HeatExchanger.startHeating(), () => DecFormat.round(Config.HeatExchanger.startHeating())),
+      ParameterNumber("heat.exchanger.medium", "heatMed", _ >= Config.HeatExchanger.startHeating(), () => DecFormat.round(Config.HeatExchanger.startHeating())),
+      ParameterNumber("heat.exchanger.high", "heatHigh", _ >= Config.HeatExchanger.maxHeat(), () => DecFormat.round(Config.HeatExchanger.maxHeat()))
     ))
   )
 
@@ -57,10 +57,10 @@ object Sensors extends RedstoneSensors[BlockEntity] {
     SensorFakeTank[TileSyngasController]("syngas.steam", "steamTank", _.steamBuffer, _.cfg.internalTankCapacity()),
     SensorFakeTank[TileSyngasController]("syngas.carbon", "carbonTank", _.carbonBuffer, _.cfg.internalTankCapacity()),
     SensorNumber[TileSyngasController, Double]("syngas.heat", "heat", _.heat, Vector(
-      ParameterNumber("heat.syngas.cold", "heatCold", _ <= 0, "0"),
-      ParameterNumber("heat.syngas.low", "heatLow", x => x > 0 && x < Config.SyngasProducer.workHeat(), DecFormat.round(Config.SyngasProducer.workHeat())),
-      ParameterNumber("heat.syngas.medium", "heatMed", _ >= Config.SyngasProducer.workHeat(), DecFormat.round(Config.SyngasProducer.workHeat())),
-      ParameterNumber("heat.syngas.high", "heatHigh", _ >= Config.SyngasProducer.maxHeat(), DecFormat.round(Config.SyngasProducer.maxHeat()))
+      ParameterNumber("heat.syngas.cold", "heatCold", _ <= 0, () => "0"),
+      ParameterNumber("heat.syngas.low", "heatLow", x => x > 0 && x < Config.SyngasProducer.workHeat(), () => DecFormat.round(Config.SyngasProducer.workHeat())),
+      ParameterNumber("heat.syngas.medium", "heatMed", _ >= Config.SyngasProducer.workHeat(), () => DecFormat.round(Config.SyngasProducer.workHeat())),
+      ParameterNumber("heat.syngas.high", "heatHigh", _ >= Config.SyngasProducer.maxHeat(), () => DecFormat.round(Config.SyngasProducer.maxHeat()))
     ))
   )
 }

@@ -24,13 +24,27 @@ object GeneratorSoundManager {
 
   private var trackedLevel: Level = _
   private val activeSounds = mutable.HashMap.empty[BlockPos, GeneratorSoundInstance]
+  private val activeSince = mutable.HashMap.empty[BlockPos, Long]
+  private val retryAfter = mutable.HashMap.empty[BlockPos, Long]
+
+  /**
+   * Stop every tracked sound and drop all level state. Called on dimension change,
+   * client level unload and logout so an unloaded ClientLevel is never pinned.
+   */
+  def reset(): Unit = {
+    val old = activeSounds.values.toList
+    activeSounds.clear()
+    activeSince.clear()
+    retryAfter.clear()
+    trackedLevel = null
+    old.foreach(_.stopNow())
+  }
 
   def onClientTick(level: Level, pos: BlockPos, hasPower: Boolean): Unit = {
     if (level == null || !level.isClientSide) return
 
     if (trackedLevel ne level) {
-      activeSounds.values.foreach(_.stopNow())
-      activeSounds.clear()
+      reset()
       trackedLevel = level
     }
 
@@ -38,27 +52,43 @@ object GeneratorSoundManager {
     val player = mc.player
     if (player == null) return
 
+    val now = level.getGameTime
     val distSq = player.distanceToSqr(pos.getX + 0.5D, pos.getY + 0.5D, pos.getZ + 0.5D)
 
     activeSounds.get(pos) match {
-      case Some(existing) if !existing.isStopped =>
+      case Some(existing) if !existing.isStopped && mc.getSoundManager.isActive(existing) =>
         if (!hasPower || distSq > StopRangeSq) {
           existing.stopNow()
           activeSounds.remove(pos)
+          activeSince.remove(pos)
         }
-      case _ =>
-        activeSounds.remove(pos)
-        if (hasPower && distSq <= StartRangeSq) {
+      case Some(existing) =>
+        // SoundEngine.stopAll() (F3+T, /stopsound) clears channels without calling
+        // SoundInstance.stop(), so isStopped stays false. Give play() a couple of ticks
+        // to register the channel, then evict and retry instead of staying silent forever.
+        if (now - activeSince.getOrElse(pos, now) > 2L) {
+          existing.stopNow()
+          activeSounds.remove(pos)
+          activeSince.remove(pos)
+          if (hasPower && distSq <= StartRangeSq)
+            retryAfter.put(pos, now + 20L)
+        }
+      case None =>
+        if (hasPower && distSq <= StartRangeSq && !retryAfter.get(pos).exists(_ > now)) {
           val sound = new GeneratorSoundInstance(level, pos.immutable())
-          activeSounds.put(pos.immutable(), sound)
+          val key = pos.immutable()
+          activeSounds.put(key, sound)
+          activeSince.put(key, now)
           mc.getSoundManager.play(sound)
         }
     }
   }
 
   private[client] def onStopped(pos: BlockPos, instance: GeneratorSoundInstance): Unit = {
-    if (activeSounds.get(pos).contains(instance))
+    if (activeSounds.get(pos).contains(instance)) {
       activeSounds.remove(pos)
+      activeSince.remove(pos)
+    }
   }
 
   private[client] class GeneratorSoundInstance(level: Level, pos: BlockPos)

@@ -5,8 +5,9 @@ import net.bdew.lib.network.NetChannel
 import net.minecraft.network.FriendlyByteBuf
 
 object NetworkHandler extends NetChannel(Generators.ModId, "generators", "2") {
-  regServerContainerHandler(1, CodecDumpBuffers, classOf[ContainerCanDumpBuffers]) { (_, c, _) =>
-    c.dumpBuffers()
+  regServerContainerHandler(1, CodecDumpBuffers, classOf[ContainerCanDumpBuffers]) { (_, c, ctx) =>
+    if (c.stillValid(ctx.player))
+      c.dumpBuffers()
   }
 }
 

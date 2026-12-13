@@ -29,6 +29,7 @@ class TileKineticConverter(teType: BlockEntityType[_], pos: BlockPos, state: Blo
     override def canReceive: Boolean = true
   }
   private var powered = false
+  private val directions = Direction.values()
 
   def energyHandler: IEnergyStorage = inputOnly
 
@@ -39,13 +40,21 @@ class TileKineticConverter(teType: BlockEntityType[_], pos: BlockPos, state: Blo
 
   // Create multiplies calculateAddedStressCapacity by abs(speed) to compute total SU,
   // so divide the configured total StressCapacity by SpeedRPM to match config docs.
-  override def calculateAddedStressCapacity: Float =
-    if (powered) cfg.stressCapacity().toFloat / Math.max(1, cfg.speed()).toFloat else 0.0F
+  override def calculateAddedStressCapacity: Float = {
+    val cap = if (powered) cfg.stressCapacity().toFloat / Math.max(1, cfg.speed()).toFloat else 0.0F
+    // Create subtracts lastCapacityProvided from unloadedCapacity when this BE rejoins a network,
+    // then adds calculateAddedStressCapacity again. If this field is not kept in sync, every
+    // chunk reload permanently doubles the generated SU.
+    this.lastCapacityProvided = cap
+    cap
+  }
 
   override def initialize(): Unit = {
     super.initialize()
     if (level != null && !level.isClientSide) {
-      powered = buffer.getEnergyStored >= cfg.fePerTick()
+      val cost = cfg.fePerTick()
+      val startThreshold = Math.min(buffer.getMaxEnergyStored, Math.min(cost.toLong * 2L, Int.MaxValue.toLong).toInt)
+      powered = buffer.getEnergyStored >= startThreshold && buffer.extractEnergy(cost, true) >= cost
       updateGeneratedRotation()
     }
   }
@@ -85,7 +94,7 @@ class TileKineticConverter(teType: BlockEntityType[_], pos: BlockPos, state: Blo
 
     var remaining = maxPull
     var pulledAny = false
-    for (dir <- Direction.values() if remaining > 0) {
+    for (dir <- directions if remaining > 0) {
       val neighborPos = worldPosition.relative(dir)
       if (level.isLoaded(neighborPos)) {
         val powerSource: Option[CIPowerAccess] = level.getBlockEntity(neighborPos) match {

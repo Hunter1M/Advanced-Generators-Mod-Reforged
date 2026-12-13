@@ -1,6 +1,6 @@
 package net.bdew.generators.integration.buildcraft.mjOutput
 
-import buildcraft.lib.internal.mj.{IMjReceiver, MjCapabilities}
+import buildcraft.lib.internal.mj.{IMjConnector, IMjPassiveProvider, IMjReceiver, MjCapabilities}
 import net.bdew.generators.config.Config
 import net.bdew.generators.controllers.CIPowerAccess
 import net.bdew.generators.registries.Modules
@@ -28,16 +28,43 @@ class TileMjOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockState)
 
   def getTargetMjReceiver(d: Direction): Option[IMjReceiver] = {
     val target = getBlockPos.offset(d.getNormal)
-    List(
-      Option(getLevel.getCapability(MjCapabilities.CAP_RECEIVER, target, d.getOpposite)),
-      Option(getLevel.getCapability(MjCapabilities.CAP_RECEIVER, target, null))
-    ).flatten.headOption
+    if (getLevel == null || !getLevel.isLoaded(target)) return None
+    Option(getLevel.getCapability(MjCapabilities.CAP_RECEIVER, target, d.getOpposite))
+      .filter(_.canReceive)
   }
 
   override def canConnectToFace(d: Direction): Boolean =
     forcedSides(d) || getTargetMjReceiver(d).isDefined
 
   private final val MicroMjPerMj = 1_000_000.0D
+
+  private val mjProvider: IMjPassiveProvider = new IMjPassiveProvider {
+    override def canConnect(other: IMjConnector): Boolean = true
+
+    override def extractPower(minPower: Long, maxPower: Long, simulate: Boolean): Long = {
+      val mjPerFe = Config.Integration.BuildCraft.mjPerFe()
+      if (maxPower <= 0L || mjPerFe <= 0D) return 0L
+      getCore match {
+        case Some(core) =>
+          val availableMicroMj = Math.floor(core.power.stored * mjPerFe * MicroMjPerMj).toLong
+          val taken = Math.max(0L, Math.min(maxPower, availableMicroMj))
+          if (taken > 0L && !simulate)
+            core.power.extract(taken / MicroMjPerMj / mjPerFe, false)
+          taken
+        case None => 0L
+      }
+    }
+  }
+
+  /** Connector presence enables the pipe to connect; it does not by itself transfer power. */
+  def mjConnectorForSide(side: Direction): IMjConnector = mjProvider
+
+  /** Expose the source only on configured output faces (accept both context conventions). */
+  def mjCapabilityForSide(side: Direction): IMjPassiveProvider = {
+    if (side == null) mjProvider
+    else if (getCfg(side).exists(checkCanOutput) || getCfg(side.getOpposite).exists(checkCanOutput)) mjProvider
+    else null
+  }
 
   override def doOutput(face: Direction, cfg: OutputConfigPower): Unit = {
     for {

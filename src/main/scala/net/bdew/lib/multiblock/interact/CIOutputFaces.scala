@@ -58,9 +58,12 @@ trait CIOutputFaces extends TileController {
   }
 
   def doOutputs(): Unit = {
+    val lvl = getLevel
+    if (lvl == null) return
     for {
       (x, n) <- outputFaces
-      t <- getLevel.getTileSafe[MIOutput[_]](x.pos)
+      if lvl.isLoaded(x.pos)
+      t <- lvl.getTileSafe[MIOutput[_]](x.pos)
     } {
       if (!outputConfig.isDefinedAt(n) || !t.outputConfigType.isInstance(outputConfig(n)))
         outputConfig(n) = t.makeCfgObject(x.face)

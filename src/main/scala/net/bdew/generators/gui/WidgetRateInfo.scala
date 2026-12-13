@@ -11,7 +11,10 @@ class WidgetRateInfo(val rect: Rect, icon: => Texture, iconColor: => Color, text
   final val iconRect = Rect(1, 1, 8, 8)
 
   override def handleTooltip(p: Point, tip: ArrayBuffer[Component]): Unit = {
-    if (iconRect.contains(p - rect.origin) && tooltip != null) tip += tooltip
+    if (iconRect.contains(p - rect.origin)) {
+      val text = tooltip // by-name: evaluate once, not once for the null check and once for the add
+      if (text != null) tip += text
+    }
   }
 
   override def draw(graphics: GuiGraphics, mouse: Point, partial: Float): Unit = {

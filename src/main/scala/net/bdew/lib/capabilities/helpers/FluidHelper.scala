@@ -22,6 +22,9 @@ object FluidHelper {
     getFluidHandler(stack).isDefined
 
   def getFluidHandler(world: Level, pos: BlockPos, side: Direction): Option[IFluidHandler] = {
+    // getCapability/getBlockEntity both load chunks. Never touch an unloaded position from
+    // a ticking machine, otherwise cross-chunk lookups synchronously force-load terrain.
+    if (world == null || !world.isLoaded(pos)) return None
     Option(world.getCapability(Capabilities.FluidHandler.BLOCK, pos, side)).orElse {
       val tile = world.getBlockEntity(pos)
       if (tile == null) None
@@ -50,12 +53,14 @@ object FluidHelper {
     if (!drainSim.isEmpty) {
       val fillSim = to.fill(drainSim.copy(), FluidAction.SIMULATE)
       if (fillSim > 0) {
-        val drainSim2 = from.drain(fillSim, FluidAction.SIMULATE)
+        // Drain by explicit FluidStack, not by amount. Multi-tank handlers may pick a
+        // different tank (and therefore a different fluid) on the second amount-only call.
+        val drainSim2 = from.drain(drainSim.copyWithAmount(fillSim), FluidAction.SIMULATE)
         if (!drainSim2.isEmpty) {
           val fillReal = to.fill(drainSim2.copy(), action)
           if (fillReal > 0) {
             if (action.execute)
-              from.drain(fillReal, action)
+              from.drain(drainSim2.copyWithAmount(fillReal), action)
             val tmp = drainSim2.copy()
             tmp.setAmount(fillReal)
             tmp
@@ -66,6 +71,7 @@ object FluidHelper {
   }
 
   def blockFluidInteract(world: Level, pos: BlockPos, player: Player, hand: InteractionHand, side: Direction = null): Boolean = {
+    if (world == null || !world.isLoaded(pos)) return false
     val te = world.getBlockEntity(pos)
     val item = player.getItemInHand(hand)
 

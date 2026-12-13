@@ -22,8 +22,11 @@ case class DataSlotControlStore(name: String, parent: DataSlotContainer) extends
 
   override def loadValue(t: CompoundTag, kind: UpdateKind.Value): Map[ControlAction, ControlResult.Value] = {
     val tag = t.getCompound(name)
-    val values = for (key <- tag.getAllKeys.asScala; action <- ControlActions.registry.get(key); value = ControlResult.withName(tag.getString(key)))
-      yield action -> value
+    val values = for {
+      key <- tag.getAllKeys.asScala
+      action <- ControlActions.registry.get(key)
+      value <- scala.util.Try(ControlResult.withName(tag.getString(key))).toOption
+    } yield action -> value
     values.toMap
   }
 }

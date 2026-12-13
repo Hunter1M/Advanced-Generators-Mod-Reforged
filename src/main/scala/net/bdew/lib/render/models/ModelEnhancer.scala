@@ -99,7 +99,7 @@ abstract class ModelEnhancer {
           processBlockQuads(state, side, rand, renderType, data, additionalSprites, () => baked.getQuads(state, side, rand, data, renderType).asScala.toList).asJava
 
         override def getItemQuads(stack: ItemStack, side: Direction, ctx: ItemDisplayContext, rand: RandomSource): util.List[BakedQuad] =
-          processItemQuads(stack, side, rand, ctx, additionalSprites, () => super.getQuads(null, side, rand, null, null).asScala.toList).asJava
+          processItemQuads(stack, side, rand, ctx, additionalSprites, () => super.getQuads(null, side, rand, ModelData.EMPTY, null).asScala.toList).asJava
 
         override def getModelData(world: BlockAndTintGetter, pos: BlockPos, state: BlockState, tileData: ModelData): ModelData =
           extendModelData(world, pos, state, baked.getModelData(world, pos, state, tileData))
@@ -125,5 +125,7 @@ class ComposedModelEnhancer(e1: ModelEnhancer, e2: ModelEnhancer) extends ModelE
     e1.extendModelData(world, pos, state, e2.extendModelData(world, pos, state, base))
   override def overrideRenderTypes(state: BlockState, rand: RandomSource, data: ModelData, base: ChunkRenderTypeSet): ChunkRenderTypeSet =
     e1.overrideRenderTypes(state, rand, data, e2.overrideRenderTypes(state, rand, data, base))
+  override def overrideAmbientOcclusion(blockState: BlockState, renderType: RenderType, base: Boolean): Boolean =
+    e1.overrideAmbientOcclusion(blockState, renderType, e2.overrideAmbientOcclusion(blockState, renderType, base))
 }
 

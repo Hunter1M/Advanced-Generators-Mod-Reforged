@@ -12,6 +12,9 @@ import net.neoforged.api.distmarker.{Dist, OnlyIn}
 import scala.reflect.ClassTag
 
 case class SensorResource[T: ClassTag](uid: String, iconName: String, accessor: T => DataSlotResource) extends CastSensor[T] with Icons.Loader {
+  private val solidIcon = new ItemStack(Items.COBBLESTONE)
+  private val fluidIcon = new ItemStack(Items.WATER_BUCKET)
+
   override val parameters = Vector(
     ParameterFill.empty,
     ParameterResource.solid,
@@ -29,9 +32,9 @@ case class SensorResource[T: ClassTag](uid: String, iconName: String, accessor: 
   override def drawParameter(graphics: GuiGraphics, rect: Rect, target: DrawTarget, obj: BlockEntity, param: GenericSensorParameter): Unit =
     param match {
       case ParameterResource.solid =>
-        target.drawItem(graphics, new ItemStack(Items.COBBLESTONE), rect.origin)
+        target.drawItem(graphics, solidIcon, rect.origin)
       case ParameterResource.fluid =>
-        target.drawItem(graphics, new ItemStack(Items.WATER_BUCKET), rect.origin)
+        target.drawItem(graphics, fluidIcon, rect.origin)
       case _ => super.drawParameter(graphics, rect, target, obj, param)
     }
 

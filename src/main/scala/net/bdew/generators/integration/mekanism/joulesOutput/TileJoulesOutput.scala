@@ -29,12 +29,11 @@ class TileJoulesOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockSt
 
   def getTargetJoulesHandler(d: Direction): Option[IStrictEnergyHandler] = {
     val target = getBlockPos.offset(d.getNormal)
-    // Query the touched face first to respect Mekanism SideConfig, falling back
-    // to the unsided handler only when no side-specific handler is exposed.
-    List(
-      Option(getLevel.getCapability(Capabilities.STRICT_ENERGY.block(), target, d.getOpposite)),
-      Option(getLevel.getCapability(Capabilities.STRICT_ENERGY.block(), target, null))
-    ).flatten.headOption
+    if (getLevel == null || !getLevel.isLoaded(target)) return None
+    // Do not fall back to the unsided handler: Mekanism exposes a read-only proxy
+    // for null even when the side config is NONE, which creates phantom output faces.
+    Option(getLevel.getCapability(Capabilities.STRICT_ENERGY.block(), target, d.getOpposite))
+      .filter(_.getEnergyContainerCount > 0)
   }
 
   override def canConnectToFace(d: Direction): Boolean =

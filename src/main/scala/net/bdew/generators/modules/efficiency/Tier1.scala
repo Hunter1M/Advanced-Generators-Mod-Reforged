@@ -31,6 +31,7 @@ class TileEfficiencyUpgradeTier1(teType: BlockEntityType[_], pos: BlockPos, stat
   override def connect(target: TileController): Unit = {
     super.connect(target)
     (target.modules.set ++ Set(target.getBlockPos)).flatMap(_.neighbours.values)
+      .filter(pos => getLevel != null && getLevel.isLoaded(pos))
       .flatMap(pos => getLevel.getTileSafe[TileEfficiencyUpgradeTier2](pos))
       .filter(_.connected.isEmpty)
       .foreach(_.tryConnect())

@@ -29,7 +29,7 @@ private[jei] object ExchangerJei {
 
   def addOutput(builder: IRecipeLayoutBuilder, output: ResourceOutput, amount: Double, x: Int, y: Int): Unit = output match {
     case ResourceOutput.FluidOutput(fluid) =>
-      val fluidAmount = Math.max(1, amount.toInt)
+      val fluidAmount = Math.max(1, Math.round(amount).toInt)
       builder.addSlot(RecipeIngredientRole.OUTPUT, x, y)
         .addIngredient(NeoForgeTypes.FLUID_STACK, new FluidStack(fluid, fluidAmount))
         .setFluidRenderer(Math.max(fluidAmount, 1000), false, 18, 54)

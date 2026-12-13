@@ -47,11 +47,17 @@ trait TileModule extends TileDataSlots {
   }
 
   override def onLoad(): Unit = {
+    // BlockEntity.onLoad is empty; calling super here would force a Scala super
+    // accessor into every concrete TileOutput/module subclass.
     if (getLevel != null && !getLevel.isClientSide)
       ensureConnected()
   }
 
   def tryConnect(): Unit = {
+    // If we already point at a controller in an unloaded chunk, do not look for another
+    // core. The original controller may still exist; re-attaching to a neighbour would
+    // steal this module from the wrong multiblock when the chunk reloads.
+    if (connected.value.exists(p => getLevel == null || !getLevel.isLoaded(p))) return
     if (getCore.isEmpty) {
       for {
         conn <- Tools.findConnections(getLevel, getBlockPos, kind).headOption if canConnectToCore(conn)

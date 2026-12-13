@@ -38,9 +38,10 @@ class BlockControl extends BaseModule[TileControl](Modules.control) {
     super.neighborChanged(state, world, pos, block, fromPos, moving)
     val wasPowered = state.getValue(BlockStateProperties.POWERED)
     val powered = world.hasNeighborSignal(pos)
-    if (powered ^ wasPowered)
+    if (powered ^ wasPowered && !world.isClientSide) {
       world.setBlock(pos, state.setValue(BlockStateProperties.POWERED, Boolean.box(powered)), 3)
-    if (!world.isClientSide) getTE(world, pos).notifyChange()
+      getTE(world, pos).notifyChange()
+    }
   }
 
   override def setPlacedBy(world: Level, pos: BlockPos, state: BlockState, placer: LivingEntity, stack: ItemStack): Unit = {

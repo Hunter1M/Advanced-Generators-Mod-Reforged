@@ -37,10 +37,11 @@ class TileItemOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockStat
 
   def getTargetItemHandler(d: Direction): Option[IItemHandler] = {
     val target = getBlockPos.offset(d.getNormal)
+    if (getLevel == null || !getLevel.isLoaded(target)) return None
     List(
       Option(getLevel.getCapability(Capabilities.ItemHandler.BLOCK, target, d.getOpposite)),
       Option(getLevel.getCapability(Capabilities.ItemHandler.BLOCK, target, null))
-    ).flatten.headOption
+    ).flatten.headOption.filter(_.getSlots > 0)
   }
 
   override def canConnectToFace(d: Direction): Boolean =
@@ -48,7 +49,7 @@ class TileItemOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockStat
 
   override def doOutput(face: Direction, cfg: OutputConfigItems): Unit = {
     for {
-      source <- outputSourceForSide(face) if checkCanOutput(cfg)
+      source <- outputSourceForSide(face)
       target <- getTargetItemHandler(face)
     } {
       ItemHelper.pushItems(source, target)

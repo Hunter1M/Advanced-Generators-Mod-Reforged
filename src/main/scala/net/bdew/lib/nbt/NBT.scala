@@ -25,13 +25,14 @@ object NBT {
 
   def currentRegistries: HolderLookup.Provider = {
     val active = activeRegistries.get()
-    if (active != null) return active
-    val server = ServerLifecycleHooks.getCurrentServer
-    if (server != null) return server.registryAccess()
-    if (FMLEnvironment.dist.isClient) {
-      net.bdew.lib.Client.registryAccess.foreach(return _)
+    if (active != null) active
+    else {
+      val server = ServerLifecycleHooks.getCurrentServer
+      if (server != null) server.registryAccess()
+      else if (FMLEnvironment.dist.isClient)
+        net.bdew.lib.Client.registryAccess.getOrElse(builtinRegistries)
+      else builtinRegistries
     }
-    builtinRegistries
   }
 
   class NBTSerialized(val value: Tag) extends AnyVal

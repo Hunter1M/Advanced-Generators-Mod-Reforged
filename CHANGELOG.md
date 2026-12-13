@@ -2,6 +2,108 @@
 
 All notable changes to Advanced Generators Reforged are documented here.
 
+## [1.7.0.5] - 2026-12-13
+
+Deep-audit fix pass focused on save safety, optional-mod integration, multiblock
+robustness, GUI/network edge cases, and low-risk hot-path optimizations.
+
+### Fixed
+
+- **Create Kinetic Converter SU duplication on reload:** `calculateAddedStressCapacity`
+  now records `lastCapacityProvided`, preventing Create's network from adding the
+  converter's full capacity again on every chunk/world reload.
+- **Universal Wrench sneak/bypass behavior:** the wrench only bypasses sneak use
+  for blocks that handle wrenches themselves. Shift-right-click no longer opens
+  IC2 machine GUIs, vanilla containers, or toggles repeaters/levers instead of
+  wrenching. Added rotation exclusions for portals, stems, pistons, command blocks,
+  iterative rotation around obstructed wall mounts, and a spawn-protection check.
+- **Universal Wrench shift-left-click hardening:** validated chunk load state,
+  world border, build height, reach distance, spawn protection, and block type
+  before removing blocks; added a short pickup cooldown and excluded fluid blocks.
+- **Industrial Recrafted cable/EU output:** capabilities now answer unsided queries
+  (`side == null`) used by IR cable connection and network transport, and EU pushes
+  are restricted to the configured output face instead of all six sides.
+- **Cross-chunk force-loading:** added loaded-position guards to output-face ticks,
+  `FluidHelper`/`ItemHelper`, integration output neighbors, upgrade-kit module
+  lookup, and efficiency-upgrade neighbor scans.
+- **Fuel Turbine `burnTime` precision exploit:** migrated `burnTime` to `Double`,
+  computed fuel demand without 32-bit float truncation, credited the amount actually
+  drained, guarded 32-bit tank-capacity overflow, and preserved burn time / max FE
+  while legacy turbine chunks are still unloaded.
+- **Electrodynamics integration:** fixed initial wire voltage selection (no more
+  permanent 120 V under-voltage path) and added a producer-only
+  `CAPABILITY_ELECTRODYNAMIC_BLOCK` marker so wires visually and electrically connect.
+- **BuildCraft MJ integration:** registered connector/passive-provider capabilities,
+  implemented `IMjPassiveProvider`, filtered non-receiving targets, and removed the
+  null-side phantom capability fallback.
+- **IC2 EU output reconnects:** `emitsEnergyTo` no longer depends on the controller
+  being loaded when the output chunk registers with IC2's EnergyNet.
+- **Mekanism integration:** separated client/server Rotary Condensentrator caches,
+  switched matching to `testType` and recipe input/output amounts instead of a
+  hardcoded 1:1 ratio, and removed the null-side strict-energy fallback that could
+  create phantom output faces.
+- **Generator sound lifecycle:** snapshot and stop sounds safely on dimension
+  change/logout/unload, recover from F3+T/`/stopsound` leaving stale non-stopped
+  instances, avoid retaining unloaded client levels, and retry rejected sounds.
+- **Multiblock module/controller safety:** modules no longer steal themselves into
+  another adjacent controller while their original controller chunk is unloaded;
+  controller validation now respects module caps/compatibility and avoids redundant
+  client syncs; output faces register lazily without bypassing redstone/tracking.
+- **Upgrade Kit permissions and chunk safety:** filters unloaded module positions,
+  preserves pending module revalidation, and enforces `mayBuild`, `mayInteract`, and
+  `BreakEvent` protection.
+- **Item/fluid transfer safety:** item pushes copy simulated stacks and extract only
+  the inserted amount; fluid pushes drain explicit `FluidStack`s and multi-handlers
+  accumulate across matching tanks instead of stopping after the first.
+- **Syngas/Exchanger sensors and recipes:** syngas heat loss now runs before heating
+  so the high-heat sensor can fire; exchanger decay snaps to zero and guards
+  non-finite heat; exchanger, carbon-source, and upgrade serializers validate
+  finite positive values and module block types.
+- **GUI/network edge cases:** removed the double `WidgetButton` click, made tank
+  loading non-notifying, validated container validity for buffer dumps, clamped
+  gauge fill bars, fixed the double-offset empty output pane, and made redstone
+  output widgets tolerate outputs removed while open.
+- **Shift-right-click bucket desync** on fluid input/output valves by making the
+  sneak interaction a consistent no-op on both sides.
+- **JEI/EMI multi-fluid tag recipes:** all fluids in a tag are grouped by their
+  effective fuel value instead of showing one arbitrary `headOption` value; EMI
+  slot contexts and exchanger output rounding were corrected.
+- **Registry thread safety:** fuel/carbon/exchanger registries use volatile
+  snapshots, synchronized reloads, deterministic lists, null-fluid guards, and
+  re-arm external fuel discovery after config/recipe reload failures.
+- **Sensors:** parameter tooltip formatting is lazy, zero-capacity tanks no longer
+  report full, and power sensors read double storage when available.
+- **Client/render/NBT fixes:** `BlockControl` no longer mutates block state from the
+  client, `DecFormat` uses thread-local formats and handles negatives, `HasTE` no
+  longer recreates block entities on the client, connected borders invalidate
+  neighboring sections, NBT converters reject invalid directions/empty fluids and
+  zero-count legacy stacks, and model enhancers pass non-null `ModelData` and keep
+  composed ambient occlusion.
+- **Small low-severity fixes:** syngas buffer underflow clamping, EU per-tick output
+  budget, kinetic converter schematic rotation and reload hysteresis, sensor module
+  connection/config ordering, client-side `SAVE`/`UPDATE` guards, `Items.AIR` in
+  `hasAnyOf`, `NBT.currentRegistries` closure return, and the turbine inertia comment.
+
+### Performance
+
+- Cached resolved turbine fuel values, per-item carbon values, and
+  `ResourceKind -> ExchangerRecipe` lookups; all caches clear on recipe/config reload.
+- Cached the Syngas fluid-output handler instead of allocating one per output call.
+- Replaced per-tick output-tracking maps with a primitive ordinal array and
+  precomputed face keys; `DataSlotMovingAverage` now maintains a running sum.
+- Replaced `SidedCapHandler` map lookups with an ordinal array and removed duplicate
+  `checkCanOutput` calls in fluid/item output ticks.
+- Cached `Direction.values()` in hot output/kinetic paths.
+- Mekanism gas conversion queries the Rotary recipe type directly instead of scanning
+  every loaded recipe; JEI category icons are cached; sensor icon stacks, resource
+  locations, data-slot flags, and rate-tooltip text are evaluated once.
+
+### Compatibility
+
+- Existing block IDs, item IDs, config paths, and world saves from
+  1.7.0.1–1.7.0.4 load without migration.
+- Minecraft 1.21.1, NeoForge 21.1.259+, Java 21.
+
 ## [1.7.0.4] - 2026-11-26
 
 ### Added

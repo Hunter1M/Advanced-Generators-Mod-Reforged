@@ -43,7 +43,10 @@ trait HasTE[T <: BlockEntity] extends Block with EntityBlock {
     try {
       w match {
         case ww: Level =>
-          Some(getTE(ww, pos))
+          val existing = teType.getBlockEntity(ww, pos)
+          if (existing != null) Some(existing)
+          else if (ww.isClientSide) None // never recreate/mutate a ClientLevel during rendering
+          else Some(getTE(ww, pos))
         case _ =>
           Option(teType.getBlockEntity(w, pos))
       }

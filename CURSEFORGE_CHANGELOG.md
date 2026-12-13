@@ -1,3 +1,39 @@
+## 1.7.0.5 - Deep Audit Fixes & Performance Update
+
+### Fixed
+
+- **Create Kinetic Converter SU duplication:** converters no longer permanently inflate generated SU on every chunk/world reload.
+- **Universal Wrench:** fixed sneak-right-click opening IC2/vanilla GUIs instead of wrenching; added rotation exclusions, spawn-protection checks, and a pickup cooldown. Shift-left-click now validates loaded chunks, reach, world border, build height, and land/spawn protection.
+- **Industrial Recrafted EU:** cables connect and transport EU again (unsided capability queries), and output is limited to the configured face instead of all six sides.
+- **Electrodynamics:** fixed initial wire voltage selection and added the producer capability needed for visual/electrical connections.
+- **BuildCraft MJ:** pipes now connect and pull MJ via connector/passive-provider capabilities instead of never connecting to MJ output modules.
+- **IC2 EU:** output modules reconnect correctly when the controller chunk loads after the output chunk.
+- **Fuel Turbine precision:** `burnTime` is now double precision, credits actual drained fuel, prevents 32-bit capacity overflow, and preserves legacy unloaded turbine state.
+- **Mekanism:** fixed client/server Rotary recipe cache thrashing and amount-dependent cache poisoning; removed phantom null-side Joules output faces.
+- **Generator sound:** fixed stuck-silent audio after F3+T/`/stopsound`, dimension-change iteration bugs, and unloaded client-level retention.
+- **Multiblock modules:** modules no longer reattach to the wrong controller while their own controller chunk is unloaded; validation respects module caps; output faces and upgrade-kit permissions are safer.
+- **Cross-chunk force-loads:** guarded output faces, fluid/item helpers, output neighbors, efficiency upgrades, and upgrade-kit lookups against unloaded chunks.
+- **Transfer safety:** item pushes no longer risk duplication with mutating handlers; fluid multi-tank drains accumulate correctly; bucket sneak interactions are consistent on both sides.
+- **Syngas/Exchanger:** high-heat syngas sensor is reachable again; exchanger heat cannot become non-finite; recipe serializers validate values and module types.
+- **GUI/network/NBT:** fixed double button clicks, tank load notification storms, invalid buffer-dump packets, unclamped gauges, empty-pane offset, stale redstone output widgets, invalid NBT directions/fluids/counts, and client-side block-entity recreation.
+- **JEI/EMI:** tag fuels with different values are grouped and displayed correctly; exchanger amounts round instead of truncating.
+- **Registries:** fuel/carbon/exchanger lookups are thread-safe and deterministic across reloads.
+
+### Performance
+
+- Cached turbine fuel values, carbon values, exchanger recipe lookups, and the Syngas output handler; caches clear on reload.
+- Replaced per-tick output-tracking maps with a primitive array and precomputed faces; moving averages now use a running sum instead of per-update O(N) summation.
+- Replaced side-capability map lookups with an ordinal array, removed duplicate output redstone checks, and cached hot `Direction.values()` calls.
+- Mekanism Rotary recipes are queried by recipe type instead of scanning all recipes; JEI icons, sensor icon stacks, and small GUI/resource objects are cached.
+
+### Compatibility
+
+- Existing worlds and configs from 1.7.0.1–1.7.0.4 load cleanly without migration.
+- Minecraft 1.21.1, NeoForge 21.1.259+, Java 21.
+- No block IDs, item IDs, or config paths changed.
+
+---
+
 ## 1.7.0.4 - Stability, Duplication, Kinetic Converter Tiers & Mod Integration Update
 
 ### Added

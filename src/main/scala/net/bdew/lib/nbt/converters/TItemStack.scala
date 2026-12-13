@@ -26,7 +26,8 @@ object TItemStack extends ConvertedType[ItemStack, CompoundTag] {
       if (id == null) return None
       val item = BuiltInRegistries.ITEM.get(id)
       if (item == null || item == Items.AIR) return None
-      val count = Math.max(1, v.getInt("Count") & 0xFF)
+      val count = v.getInt("Count") & 0xFF
+      if (count <= 0) return None
       val stack = new ItemStack(item, count)
       if (v.contains("tag", Tag.TAG_COMPOUND))
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(v.getCompound("tag").copy()))

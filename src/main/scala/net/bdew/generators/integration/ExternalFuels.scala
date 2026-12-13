@@ -20,7 +20,13 @@ object ExternalFuels {
   @volatile private var miFailed = false
   @volatile private var bcFailed = false
 
-  def clearCache(): Unit = cache.clear()
+  def clearCache(): Unit = {
+    cache.clear()
+    // A transient config/datamap load failure must not disable MI/BC fuel lookup
+    // for the rest of the process. Re-arm on every recipe/config reload.
+    miFailed = false
+    bcFailed = false
+  }
 
   def fePerMb(fluid: Fluid): Float = {
     if (fluid == null || fluid == Fluids.EMPTY) return 0F

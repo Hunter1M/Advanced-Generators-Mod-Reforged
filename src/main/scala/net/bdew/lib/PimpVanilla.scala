@@ -43,18 +43,6 @@ object PimpVanilla {
       }
     }
 
-    def getOrCreateTag(): CompoundTag = {
-      if (stack.isEmpty) new CompoundTag()
-      else {
-        val data = stack.get(DataComponents.CUSTOM_DATA)
-        if (data != null) data.copyTag()
-        else {
-          stack.set(DataComponents.CUSTOM_DATA, CustomData.of(new CompoundTag()))
-          new CompoundTag()
-        }
-      }
-    }
-
     def setTag(tag: CompoundTag): Unit = {
       if (!stack.isEmpty)
         stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag.copy()))

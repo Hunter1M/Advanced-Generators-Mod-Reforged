@@ -1,7 +1,7 @@
 package net.bdew.generators.integration.mekanism.gasInput
 
 import mekanism.api.chemical.{Chemical, ChemicalStack}
-import mekanism.api.recipes.RotaryRecipe
+import mekanism.api.recipes.{MekanismRecipeTypes, RotaryRecipe}
 import net.bdew.lib.recipes.RecipeReloadListener
 import net.minecraft.world.item.crafting.RecipeManager
 import net.minecraft.world.level.Level
@@ -12,53 +12,70 @@ import java.util.concurrent.ConcurrentHashMap
 import scala.jdk.CollectionConverters._
 
 /**
- * Caches Mekanism Rotary Condensentrator recipe lookups (chemical <-> fluid)
- * per RecipeManager so pipe ticks do not re-stream every rotary recipe.
+ * Caches Mekanism Rotary Condensentrator recipe lookups (chemical <-> fluid).
+ * Client and server have distinct RecipeManagers on an integrated server, so each
+ * side gets its own snapshot/cache instead of invalidating each other every tick.
  */
 object GasConversion {
-  @volatile private var cachedManager: RecipeManager = _
-  @volatile private var cachedRecipes: Vector[RotaryRecipe] = Vector.empty
-  private val chemToRecipe = new ConcurrentHashMap[Chemical, Option[RotaryRecipe]]()
-  private val fluidToRecipe = new ConcurrentHashMap[Fluid, Option[RotaryRecipe]]()
+  private final class Cache {
+    @volatile var manager: RecipeManager = _
+    @volatile var recipes: Vector[RotaryRecipe] = Vector.empty
+    val chemToRecipe = new ConcurrentHashMap[Chemical, Option[RotaryRecipe]]()
+    val fluidToRecipe = new ConcurrentHashMap[Fluid, Option[RotaryRecipe]]()
+
+    def invalidate(): Unit = {
+      manager = null
+      recipes = Vector.empty
+      chemToRecipe.clear()
+      fluidToRecipe.clear()
+    }
+  }
+
+  private val serverCache = new Cache
+  private val clientCache = new Cache
 
   RecipeReloadListener.onServerRecipeUpdate.listen((_, _) => invalidate())
   RecipeReloadListener.onClientRecipeUpdate.listen((_, _) => invalidate())
 
   def invalidate(): Unit = {
-    cachedManager = null
-    cachedRecipes = Vector.empty
-    chemToRecipe.clear()
-    fluidToRecipe.clear()
+    serverCache.invalidate()
+    clientCache.invalidate()
   }
 
-  private def ensureRecipes(level: Level): Vector[RotaryRecipe] = {
-    if (level == null) return Vector.empty
+  private def cacheFor(level: Level): Cache = if (level.isClientSide) clientCache else serverCache
+
+  private def ensureRecipes(level: Level): Cache = {
+    val cache = cacheFor(level)
     val manager = level.getRecipeManager
-    if (manager ne cachedManager) {
-      val list = manager.getRecipes.asScala.map(_.value()).collect { case r: RotaryRecipe => r }.toVector
-      chemToRecipe.clear()
-      fluidToRecipe.clear()
-      cachedRecipes = list
-      cachedManager = manager
+    if (cache.manager ne manager) cache.synchronized {
+      if (cache.manager ne manager) {
+        val list = manager.getAllRecipesFor(MekanismRecipeTypes.TYPE_ROTARY.get())
+          .asScala.map(_.value()).toVector
+        cache.chemToRecipe.clear()
+        cache.fluidToRecipe.clear()
+        cache.recipes = list
+        cache.manager = manager
+      }
     }
-    cachedRecipes
+    cache
   }
 
   def chemicalToFluid(level: Level, stack: ChemicalStack): FluidStack = {
     if (level == null || stack == null || stack.isEmpty) return FluidStack.EMPTY
-    val recipes = ensureRecipes(level)
+    val cache = ensureRecipes(level)
     val chem = stack.getChemical
-    val recipeOpt = chemToRecipe.computeIfAbsent(chem, _ =>
-      recipes.find(r => r.hasChemicalToFluid && r.test(stack))
+    val recipeOpt = cache.chemToRecipe.computeIfAbsent(chem, _ =>
+      cache.recipes.find(r => r.hasChemicalToFluid && r.getChemicalInput.testType(stack))
     )
     recipeOpt match {
       case Some(recipe) =>
+        val needed = recipe.getChemicalInput.getNeededAmount(stack)
         val out = recipe.getFluidOutput(stack)
-        if (out.isEmpty) FluidStack.EMPTY
+        if (out.isEmpty || needed <= 0L) FluidStack.EMPTY
         else {
-          val copy = out.copy()
-          copy.setAmount(Math.min(Int.MaxValue.toLong, stack.getAmount).toInt)
-          copy
+          val amount = Math.max(1L, Math.min(Int.MaxValue.toLong,
+            stack.getAmount.toLong * out.getAmount.toLong / needed))
+          out.copyWithAmount(amount.toInt)
         }
       case None => FluidStack.EMPTY
     }
@@ -66,16 +83,20 @@ object GasConversion {
 
   def fluidToChemical(level: Level, stack: FluidStack): ChemicalStack = {
     if (level == null || stack == null || stack.isEmpty) return ChemicalStack.EMPTY
-    val recipes = ensureRecipes(level)
+    val cache = ensureRecipes(level)
     val fluid = stack.getFluid
-    val recipeOpt = fluidToRecipe.computeIfAbsent(fluid, _ =>
-      recipes.find(r => r.hasFluidToChemical && r.test(stack))
+    val recipeOpt = cache.fluidToRecipe.computeIfAbsent(fluid, _ =>
+      cache.recipes.find(r => r.hasFluidToChemical && r.getFluidInput.testType(stack))
     )
     recipeOpt match {
       case Some(recipe) =>
+        val needed = recipe.getFluidInput.getNeededAmount(stack)
         val out = recipe.getChemicalOutput(stack)
-        if (out.isEmpty) ChemicalStack.EMPTY
-        else out.copyWithAmount(stack.getAmount.toLong)
+        if (out.isEmpty || needed <= 0L) ChemicalStack.EMPTY
+        else {
+          val amount = Math.max(1L, stack.getAmount.toLong * out.getAmount / needed)
+          out.copyWithAmount(amount)
+        }
       case None => ChemicalStack.EMPTY
     }
   }
