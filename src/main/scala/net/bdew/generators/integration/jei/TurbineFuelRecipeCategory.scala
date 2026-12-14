@@ -69,7 +69,9 @@ object TurbineFuelRecipeCategory extends IRecipeCategory[LiquidFuelRecipe] {
       recipe.input.fluids.toList.groupBy(TurbineFuelRegistry.getFuelValue).toList.flatMap {
         case (effective, fluids) if effective > 0F && fluids.nonEmpty =>
           groupIndex += 1
-          val id = Generators.rl(s"jei/turbine_fuel/${recipe.id.getNamespace}/${recipe.id.getPath}/$groupIndex")
+          val id =
+            if (recipe.id != null) Generators.rl(s"jei/turbine_fuel/${recipe.id.getNamespace}/${recipe.id.getPath}/$groupIndex")
+            else Generators.rl(s"jei/turbine_fuel/group/$groupIndex")
           Some(new LiquidFuelRecipe(id, FluidIngredient(fluids.map(f => GenIngredient.of(f)).toSet), effective))
         case _ => None
       }

@@ -1,7 +1,7 @@
 package net.bdew.generators.integration.mekanism.gasInput
 
 import mekanism.api.chemical.{Chemical, ChemicalStack}
-import mekanism.api.recipes.{MekanismRecipeTypes, RotaryRecipe}
+import mekanism.api.recipes.RotaryRecipe
 import net.bdew.lib.recipes.RecipeReloadListener
 import net.minecraft.world.item.crafting.RecipeManager
 import net.minecraft.world.level.Level
@@ -49,8 +49,7 @@ object GasConversion {
     val manager = level.getRecipeManager
     if (cache.manager ne manager) cache.synchronized {
       if (cache.manager ne manager) {
-        val list = manager.getAllRecipesFor(MekanismRecipeTypes.TYPE_ROTARY.get())
-          .asScala.map(_.value()).toVector
+        val list = manager.getRecipes.asScala.map(_.value()).collect { case r: RotaryRecipe => r }.toVector
         cache.chemToRecipe.clear()
         cache.fluidToRecipe.clear()
         cache.recipes = list

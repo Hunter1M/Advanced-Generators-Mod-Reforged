@@ -43,7 +43,7 @@ class TileFluidOutputSelect(teType: BlockEntityType[_], pos: BlockPos, state: Bl
   override def fluidHandler(side: Direction): IFluidHandler = fluidHandlers.get(side)
 
   def getTargetFluidHandler(d: Direction): Option[IFluidHandler] = {
-    val target = getBlockPos.offset(d.getNormal)
+    val target: BlockPos = getBlockPos.offset(d.getStepX, d.getStepY, d.getStepZ)
     if (getLevel == null || !getLevel.isLoaded(target)) return None
     List(
       Option(getLevel.getCapability(Capabilities.FluidHandler.BLOCK, target, d.getOpposite)),

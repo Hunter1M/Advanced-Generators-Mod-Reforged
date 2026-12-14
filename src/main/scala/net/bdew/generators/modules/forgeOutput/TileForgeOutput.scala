@@ -50,7 +50,7 @@ class TileForgeOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockSta
   override def energyHandler(side: Direction): IEnergyStorage = powerHandlers.get(side)
 
   def getTargetPowerHandler(d: Direction): Option[IEnergyStorage] = {
-    val target = getBlockPos.offset(d.getNormal)
+    val target: BlockPos = getBlockPos.offset(d.getStepX, d.getStepY, d.getStepZ)
     if (getLevel == null || !getLevel.isLoaded(target)) return None
     // Most NeoForge energy blocks are side-aware, but several cable/machine
     // implementations only expose an unsided handler. Try the touched face

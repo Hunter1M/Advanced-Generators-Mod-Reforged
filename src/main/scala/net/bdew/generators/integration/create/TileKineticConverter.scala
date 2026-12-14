@@ -95,7 +95,7 @@ class TileKineticConverter(teType: BlockEntityType[_], pos: BlockPos, state: Blo
     var remaining = maxPull
     var pulledAny = false
     for (dir <- directions if remaining > 0) {
-      val neighborPos = worldPosition.relative(dir)
+      val neighborPos: BlockPos = worldPosition.offset(dir.getStepX, dir.getStepY, dir.getStepZ)
       if (level.isLoaded(neighborPos)) {
         val powerSource: Option[CIPowerAccess] = level.getBlockEntity(neighborPos) match {
           case ctrl: TileController with CIPowerAccess => Some(ctrl)

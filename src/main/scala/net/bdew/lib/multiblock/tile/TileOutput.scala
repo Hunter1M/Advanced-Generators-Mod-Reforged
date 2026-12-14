@@ -49,16 +49,16 @@ abstract class TileOutput[T <: OutputConfig](teType: BlockEntityType[_], pos: Bl
     if (getLevel == null) return
     getCore foreach { core =>
       val known = core.outputFaces.filter(_._1.pos == getBlockPos).map(_._1.face).toSet
-      val loadedDirections = Direction.values().filter(dir => getLevel.isLoaded(getBlockPos.offset(dir.getNormal)))
+      val loadedDirections = Direction.values().filter(dir => getLevel.isLoaded(getBlockPos.offset(dir.getStepX, dir.getStepY, dir.getStepZ)))
       val connections = (
         loadedDirections
           filterNot { dir =>
-            val neighbor = getBlockPos.offset(dir.getNormal)
+            val neighbor: BlockPos = getBlockPos.offset(dir.getStepX, dir.getStepY, dir.getStepZ)
             neighbor == core.getBlockPos || core.modules.contains(neighbor)
           }
-          filter canConnectToFace
+          filter(canConnectToFace)
         ).toSet
-      val knownLoaded = known.filter(dir => getLevel.isLoaded(getBlockPos.offset(dir.getNormal)))
+      val knownLoaded = known.filter(dir => getLevel.isLoaded(getBlockPos.offset(dir.getStepX, dir.getStepY, dir.getStepZ)))
       val toAdd = connections -- knownLoaded
       val toRemove = knownLoaded -- connections
       toRemove.foreach(x => core.removeOutput(getBlockPos, x))

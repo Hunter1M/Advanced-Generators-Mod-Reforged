@@ -25,7 +25,7 @@ trait BlockRedstoneSensorModule[T <: TileRedstoneSensorModule] extends BlockModu
   }
 
   def notifyTarget(w: Level, pos: BlockPos, facing: Direction): Unit = {
-    val target = pos.offset(facing.getNormal)
+    val target: BlockPos = pos.offset(facing.getStepX, facing.getStepY, facing.getStepZ)
     w.neighborChanged(target, this, pos)
     w.updateNeighborsAt(target, this)
   }

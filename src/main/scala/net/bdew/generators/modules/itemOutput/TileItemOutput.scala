@@ -36,7 +36,7 @@ class TileItemOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockStat
   override def itemHandler(side: Direction): IItemHandler = itemHandlers.get(side)
 
   def getTargetItemHandler(d: Direction): Option[IItemHandler] = {
-    val target = getBlockPos.offset(d.getNormal)
+    val target: BlockPos = getBlockPos.offset(d.getStepX, d.getStepY, d.getStepZ)
     if (getLevel == null || !getLevel.isLoaded(target)) return None
     List(
       Option(getLevel.getCapability(Capabilities.ItemHandler.BLOCK, target, d.getOpposite)),

@@ -27,7 +27,7 @@ class TileMjOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockState)
   val outputTracker: TileOutputTracker[OutputConfigPower] = new TileOutputTracker(this, _.updateAvg(_))
 
   def getTargetMjReceiver(d: Direction): Option[IMjReceiver] = {
-    val target = getBlockPos.offset(d.getNormal)
+    val target: BlockPos = getBlockPos.offset(d.getStepX, d.getStepY, d.getStepZ)
     if (getLevel == null || !getLevel.isLoaded(target)) return None
     Option(getLevel.getCapability(MjCapabilities.CAP_RECEIVER, target, d.getOpposite))
       .filter(_.canReceive)

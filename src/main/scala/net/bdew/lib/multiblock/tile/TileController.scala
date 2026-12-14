@@ -121,7 +121,7 @@ trait TileController extends TileDataSlotsTicking {
     // before pruning the module set.
     if (acceptNewModules) {
       Direction.values().foreach { dir =>
-        val neighborPos = getBlockPos.offset(dir.getNormal)
+        val neighborPos: BlockPos = getBlockPos.offset(dir.getStepX, dir.getStepY, dir.getStepZ)
         if (getLevel.isLoaded(neighborPos))
           getLevel.getTileSafe[TileModule](neighborPos).foreach(_.tryConnect())
       }

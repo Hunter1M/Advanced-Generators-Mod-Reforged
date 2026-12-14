@@ -60,7 +60,7 @@ class TileElectrodynamicsOutput(teType: BlockEntityType[_], pos: BlockPos, state
     if (side == null || getCfg(side).isDefined) electrodynamicMarker else null
 
   def getTarget(d: Direction): Option[BlockEntity] = {
-    val target = getBlockPos.offset(d.getNormal)
+    val target: BlockPos = getBlockPos.offset(d.getStepX, d.getStepY, d.getStepZ)
     if (getLevel == null || !getLevel.isLoaded(target)) return None
     val be = getLevel.getBlockEntity(target)
     // A wire does not query our capability until its own connection check runs, and our

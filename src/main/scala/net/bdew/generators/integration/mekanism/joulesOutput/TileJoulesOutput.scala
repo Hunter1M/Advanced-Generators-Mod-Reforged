@@ -28,7 +28,7 @@ class TileJoulesOutput(teType: BlockEntityType[_], pos: BlockPos, state: BlockSt
   val outputTracker: TileOutputTracker[OutputConfigPower] = new TileOutputTracker(this, _.updateAvg(_))
 
   def getTargetJoulesHandler(d: Direction): Option[IStrictEnergyHandler] = {
-    val target = getBlockPos.offset(d.getNormal)
+    val target: BlockPos = getBlockPos.offset(d.getStepX, d.getStepY, d.getStepZ)
     if (getLevel == null || !getLevel.isLoaded(target)) return None
     // Do not fall back to the unsided handler: Mekanism exposes a read-only proxy
     // for null even when the side config is NONE, which creates phantom output faces.
